@@ -215,3 +215,26 @@ def test_trend_baseline_min_and_floor():
     assert t.loc[0, "trend_min7"] == pytest.approx(30.0)
     assert t.loc[1, "trend_min7"] == pytest.approx(50.5)  # rising: min of the line over (t, t+7] is at t+1
     assert t.loc[1, "pers_min14"] == 50.0
+
+
+def test_piezo_depth_sign_on_real_threshold_row():
+    """One real piezometer row: Saint-Romain (06381X0040/S), spring alerte "-17,20" m (a depth, written negative).
+    A water table 15.85 m deep is ABOVE that threshold (not crossed); 17.50 m deep is BELOW it (crossed).
+    Guards against comparing the depth with the wrong sign or mixing depth and m NGF."""
+    from datetime import date
+    rows = T.load_reference_thresholds()
+    rows = rows[rows["station_code"] == "06381X0040/S"]
+    assert not rows.empty
+    offset, _ = T.piezo_offset("06381X0040/S")
+    assert offset == pytest.approx(137.55, abs=0.05)
+    spring = T.level_thresholds(rows, date(2022, 4, 29), offset)
+    alerte = spring["alerte"]
+    assert alerte == pytest.approx(offset - 17.20)            # threshold in m NGF
+    shallow = offset - 15.85                                     # niveau_nappe_eau when profondeur_nappe = 15.85
+    deep = offset - 17.50
+    assert shallow > alerte                                      # not crossed
+    assert deep < alerte                                         # crossed
+    assert T.ngf_to_depth(shallow, offset) == pytest.approx(-15.85)
+    # summer: crise (-19 m) is deeper, so lower in m NGF, than alerte
+    summer = T.level_thresholds(rows, date(2022, 8, 10), offset)
+    assert summer["crise"] < summer["alerte"]

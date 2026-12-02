@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { SampleBadge } from "@/components/sample-badge";
-import { getJSON } from "@/lib/api";
+import { DEMO_TODAY, getJSON } from "@/lib/api";
 import { DRY_STOPS, IN_FORCE, NO_FORECAST } from "@/lib/dryness";
 
 const ZoneMap = dynamic(() => import("@/components/zone-map"), { ssr: false });
@@ -13,7 +13,7 @@ export default function MapPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    getJSON("/zones").then(setZones).catch((e) => setError(String(e)));
+    getJSON(`/zones?today=${DEMO_TODAY}`).then(setZones).catch((e) => setError(String(e)));
   }, []);
 
   return (

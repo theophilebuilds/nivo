@@ -298,7 +298,7 @@ def _check_day(today):
 
 
 @app.get("/zones")
-def zones(today: date | None = None):
+def zones(today: date):
     """The 27 alert zones of Vienne: level in force on `today` (VigiEau) apart from our forecast. GeoJSON."""
     d, st = _check_day(today)
     feats = [{"type": "Feature", "properties": st.zone_props(code, d), "geometry": z["geometry"]}
@@ -312,7 +312,7 @@ def zones(today: date | None = None):
 
 
 @app.get("/forecast")
-def forecast(zone_id: str = "75_86_0031", today: date | None = None):
+def forecast(zone_id: str, today: date):
     """Threshold-crossing forecast for one zone, 7 / 14 / 21 days ahead. Computed by our model, never by the LLM."""
     d, st = _check_day(today)
     if zone_id not in st.zones:
