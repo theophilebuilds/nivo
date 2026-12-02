@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import { Shell } from "@/components/shell";
-import { TopBar } from "@/components/top-bar";
+import { Chrome } from "@/components/home/chrome";
 import { DemoProvider } from "@/lib/demo";
 import "./globals.css";
 
@@ -18,8 +17,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="fr" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col bg-background text-foreground">
         <DemoProvider>
-          <TopBar />
-          <Shell>{children}</Shell>
+          <Chrome>{children}</Chrome>
         </DemoProvider>
       </body>
     </html>
