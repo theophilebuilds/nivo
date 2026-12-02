@@ -13,8 +13,8 @@ export function AskChat({ profileId, day }: { profileId: string; day: string | n
   const [conv, setConv] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  async function send() {
-    const question = q.trim();
+  async function send(preset?: string) {
+    const question = (preset ?? q).trim();
     if (!question || loading) return;
     setQ("");
     setTurns((t) => [...t, { role: "user", text: question }]);
@@ -74,6 +74,15 @@ export function AskChat({ profileId, day }: { profileId: string; day: string | n
                 )}
               </div>
             ))}
+            {!loading && turns.length > 0 && turns[turns.length - 1].role === "nivo" && /borehole/i.test(turns[turns.length - 1].text) && /river/i.test(turns[turns.length - 1].text) && turns[turns.length - 1].text.trim().endsWith("?") && (
+              <div className="flex flex-wrap gap-2">
+                {["From the borehole", "From the river"].map((r) => (
+                  <button key={r} onClick={() => send(r)} className="rounded-full border border-white/20 px-3 py-1 text-[13px] hover:bg-white/10">
+                    {r}
+                  </button>
+                ))}
+              </div>
+            )}
             {loading && <div className="text-[13px] text-[var(--h-muted)]">Nivo is reading the rules…</div>}
           </div>
           <div className="flex gap-2 border-t border-white/10 p-3">
@@ -84,7 +93,7 @@ export function AskChat({ profileId, day }: { profileId: string; day: string | n
               placeholder="Ask about your site…"
               className="flex-1 rounded-[10px] border border-white/15 bg-transparent px-3 py-2 text-[14px] outline-none focus:border-white/40"
             />
-            <button onClick={send} disabled={loading || !q.trim()} aria-label="Send" className="rounded-[10px] bg-[#0b5cad] px-3 disabled:opacity-40">
+            <button onClick={() => send()} disabled={loading || !q.trim()} aria-label="Send" className="rounded-[10px] bg-[#0b5cad] px-3 disabled:opacity-40">
               <Send className="h-4 w-4" />
             </button>
           </div>

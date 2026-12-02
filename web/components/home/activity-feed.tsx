@@ -87,6 +87,7 @@ export function ActivityFeed({
         question: `Give me a short plan for the coming 3 weeks for ${mainSite}: what will I be allowed to do, and what should I prepare?`,
         profile_id: profileId,
         day: today,
+        lang: "en",
       });
       setBrief({ state: "done", data: r });
     } catch (e) {

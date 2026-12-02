@@ -31,13 +31,21 @@ def to_english(out, chat=None):
            "plan": [{"when": p.get("when"), "action": p.get("action")} for p in out.get("plan") or []]}
     if not src["answer"]:
         return {**out, "lang": "fr"}
-    try:
-        res = chat("nebius", [{"role": "system", "content": PROMPT},
-                              {"role": "user", "content": json.dumps(src, ensure_ascii=False)}],
-                   temperature=0, max_tokens=1500, extra_body={"chat_template_kwargs": {"thinking": False}})
-        text = res["text"] or ""
-        en = json.loads(text[text.find("{"): text.rfind("}") + 1])
-    except Exception:
+    en = None
+    for attempt in range(2):  # the model sometimes copies short French texts back unchanged: retry once, firmer
+        system = PROMPT if attempt == 0 else PROMPT + "\nThe input is French. Every text you return MUST be in English."
+        try:
+            res = chat("nebius", [{"role": "system", "content": system},
+                                  {"role": "user", "content": json.dumps(src, ensure_ascii=False)}],
+                       temperature=0, max_tokens=3000, extra_body={"chat_template_kwargs": {"thinking": False}})
+            text = res["text"] or ""
+            en = json.loads(text[text.find("{"): text.rfind("}") + 1])
+        except Exception:
+            en = None
+            continue
+        if (en.get("answer") or "").strip() != (src["answer"] or "").strip():
+            break
+    if en is None or (en.get("answer") or "").strip() == (src["answer"] or "").strip():
         return {**out, "lang": "fr", "translation_note": "translation failed: French answer kept"}
     if len(en.get("plan") or []) != len(src["plan"]) or _numbers(_texts(en)) != _numbers(_texts(src)):
         return {**out, "lang": "fr", "translation_note": "numbers changed in translation: French answer kept"}
