@@ -62,3 +62,6 @@ Each item: the question, the default I picked to keep going, and whether it need
     the advice comparison does.
 25. **Keys moved.** The real keys were in `.env.example` (tracked by git, never committed): moved to `.env` (ignored),
     `.env.example` back to names only.
+26. **Map colour.** DECIDED (2026-12-02): the fill is the forecast only (`dryness` = expected level within 21 days / 4,
+    `null` when there is no forecast); the level in force is shown apart on each zone (outline thickness + short label
+    V / A / AR / C), never mixed into the colour.

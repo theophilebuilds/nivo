@@ -56,7 +56,6 @@ DEMO_TODAY = date(2022, 4, 29)
 HORIZONS = (7, 14, 21)
 FC_DIR = DATA / "forecast"
 ZONES_GEOJSON = DATA / "vigieau" / "zones_2022" / "zones_86_2022-08-15.geojson"
-LEVEL_SCORE = {"aucune": 0.0, "vigilance": 0.25, "alerte": 0.5, "alerte_renforcee": 0.75, "crise": 1.0}
 FORECAST_SOURCE = ("Nivo forecast: LightGBM quantile regression on Hub'Eau series (piezometry, hydrometry), "
                    "Météo-France rain and EDO CDI, trained 2010-2021; computed by our code, never by the LLM.")
 UNCOVERED_REASON = ("The Dive du Nord framework order (cadre 29769) does not name this VigiEau sector: its "
@@ -178,15 +177,14 @@ class _Store:
         fc = self.zone_forecast(code, d)
         covered = fc is not None
         head = next((x for x in (fc or []) if x["horizon_days"] == 21), None)
-        in_score = LEVEL_SCORE.get(inf["level"], 0.0)
+        # Dryness is the FORECAST only (decision 2026-12-02): the level in force is shown apart (outline/label),
+        # never mixed into the map colour. No forecast -> None, never the level in force.
         if head and head.get("p_ge"):
             p = [head["p_ge"][l] or 0.0 for l in T.LEVELS]
-            f_score = sum(p) / 4
-            dryness = max(in_score, f_score)
-            basis = ("max(level in force: %.2f, expected forecast level within 21 days / 4: %.2f)"
-                     % (in_score, f_score))
+            dryness = sum(p) / 4
+            basis = "forecast only: expected level within 21 days / 4 = %.2f" % dryness
         else:
-            dryness, basis = in_score, "level in force only (no forecast for this zone or date)"
+            dryness, basis = None, "no forecast for this zone or date (level in force shown apart)"
         return {
             "zone_id": code, "name": self.zones.get(code, {}).get("name"),
             "today": str(d),
@@ -206,7 +204,7 @@ class _Store:
                         "threshold or a worse one); the orders' two-consecutive-days rule is ignored.",
                 "source": FORECAST_SOURCE,
             },
-            "dryness": round(dryness, 3), "dryness_basis": basis,
+            "dryness": round(dryness, 3) if dryness is not None else None, "dryness_basis": basis,
             "source": "VigiEau (zones and orders 2022); framework-order thresholds (data/regles/seuils_86.csv)",
         }
 
@@ -306,9 +304,9 @@ def zones(today: date | None = None):
     feats = [{"type": "Feature", "properties": st.zone_props(code, d), "geometry": z["geometry"]}
              for code, z in sorted(st.zones.items())]
     return {"sample": False, "today": str(d), "type": "FeatureCollection", "features": feats,
-            "dryness_definition": "max(level in force as 0 / 0.25 / 0.5 / 0.75 / 1 for aucune .. crise, "
-                                  "expected forecast level within 21 days / 4 = mean of P(>= vigilance), "
-                                  "P(>= alerte), P(>= alerte_renforcee), P(>= crise))",
+            "dryness_definition": "forecast only: expected forecast level within 21 days / 4 = mean of "
+                                  "P(>= vigilance), P(>= alerte), P(>= alerte_renforcee), P(>= crise); null when "
+                                  "there is no forecast. The level in force is never part of it: see in_force_today.",
             "geometry_note": "VigiEau 2022-08-15 polygons, simplified to 0.0005 degrees.",
             "validation": "docs/forecast_validation.md"}
 

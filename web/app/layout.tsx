@@ -34,7 +34,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </header>
         <div className="border-b bg-muted/50">
           <p className="mx-auto max-w-6xl px-6 py-1.5 text-xs text-muted-foreground">
-            Demo: single demo user, no login, hardcoded parcels, &ldquo;today&rdquo; replays summer 2022. Data shown is sample data until the pipeline is wired.
+            Demo: single demo user, no login, hardcoded parcels, &ldquo;today&rdquo; replays summer 2022. Map: real 2022 data and our forecast. Feed and Assistant: sample data for now.
           </p>
         </div>
         <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-8">{children}</main>

@@ -128,3 +128,14 @@
     @apply font-sans;
   }
 }
+/* In-force label on each map zone (kept apart from the forecast fill) */
+.leaflet-tooltip.zone-label {
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid #111827;
+  box-shadow: none;
+  padding: 0 4px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #111827;
+}
+.leaflet-tooltip.zone-label::before { display: none; }
