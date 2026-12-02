@@ -15,7 +15,8 @@ import { AlertsPanel, useDemoClock } from "./advance-control";
 import { DayStrip, type DayInfo } from "./day-strip";
 import { inter } from "./font";
 import { HomeHeader } from "./header";
-import { AskLink, Headline } from "./headline";
+import { Headline } from "./headline";
+import { AskChat } from "./chat-popup";
 import type { MapSite } from "./parcel-map";
 import { DEMO_BUSINESSES, ProfileButton, ProfileDialog } from "./profile-dialog";
 import { RulesPanel } from "./rules-panel";
@@ -184,7 +185,7 @@ export default function HomeScreen() {
         <Headline sentence={sit?.sentence ?? (error ? "The Nivo API does not answer." : null)} detail={sit ? `${sit.detail}\n\n${sit.uncertainty}` : error ?? undefined} loading={!sit} />
       </div>
       <div className="absolute inset-x-0 top-[180px] flex justify-center">
-        <AskLink />
+        <AskChat profileId={profileId} day={today ?? null} />
       </div>
 
       {/* left column: map, strip, profile */}
