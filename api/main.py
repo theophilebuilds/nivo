@@ -1,19 +1,27 @@
 """Nivo API skeleton.
 
-Every endpoint except /health returns SAMPLE data (flagged "sample": true) in the answer format from CLAUDE.md:
+/zones and /forecast serve real data (flagged "sample": false): VigiEau orders in force and our precomputed forecast
+(`python -m src.forecast.model 86`). /ask and /feed still return SAMPLE data (flagged "sample": true).
+All follow the answer format from CLAUDE.md:
 - "in_force_today" is kept apart from "forecast";
 - every rule cites its order (arrêté) and article; every number keeps its source and its date;
 - a forecast always carries its uncertainty.
-Nothing here is real data yet: values are placeholders until the collectors and the model are wired in.
+In /ask and /feed, values are placeholders until the assistant and the feed are wired in.
 """
 
-from datetime import date
+import json
+from datetime import date, timedelta
 
-from fastapi import FastAPI
+import numpy as np
+import pandas as pd
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+from shapely.geometry import mapping, shape
 
 from bot.whatsapp_bot import router as whatsapp_router
+from src.collecte.common import DATA
+from src.forecast import thresholds as T
 
 app = FastAPI(title="Nivo API", version="0.0.1")
 app.include_router(whatsapp_router)
@@ -42,79 +50,281 @@ def health():
     return {"status": "ok"}
 
 
+# ---------- /zones and /forecast: real data (forecast precomputed by `python -m src.forecast.model 86`) ----------
+
+DEMO_TODAY = date(2022, 4, 29)
+HORIZONS = (7, 14, 21)
+FC_DIR = DATA / "forecast"
+ZONES_GEOJSON = DATA / "vigieau" / "zones_2022" / "zones_86_2022-08-15.geojson"
+LEVEL_SCORE = {"aucune": 0.0, "vigilance": 0.25, "alerte": 0.5, "alerte_renforcee": 0.75, "crise": 1.0}
+FORECAST_SOURCE = ("Nivo forecast: LightGBM quantile regression on Hub'Eau series (piezometry, hydrometry), "
+                   "Météo-France rain and EDO CDI, trained 2010-2021; computed by our code, never by the LLM.")
+UNCOVERED_REASON = ("The Dive du Nord framework order (cadre 29769) does not name this VigiEau sector: its "
+                    "indicators are attached by lists of communes (Annexe 2, p. 22), so no threshold is tied to "
+                    "this zone (docs/seuils_86.md).")
+
+
+def _f(x, nd=4):
+    """JSON-safe float (None for NaN)."""
+    if x is None or (isinstance(x, float) and np.isnan(x)) or x is pd.NA:
+        return None
+    return round(float(x), nd)
+
+
+class _Store:
+    """Everything /zones and /forecast need, loaded once."""
+
+    def __init__(self):
+        need = ["stations.csv", "station_values.csv", "station_predictions_2022.csv", "station_probs_2022.csv",
+                "zone_forecast_2022.csv", "zone_levels_2022_daily.csv", "metrics.json"]
+        missing = [n for n in need if not (FC_DIR / n).exists()]
+        if missing:
+            raise FileNotFoundError(f"missing {missing} in {FC_DIR}: run `python -m src.forecast.model 86`")
+        self.stations = pd.read_csv(FC_DIR / "stations.csv", dtype={"station_id": str, "zones": str})
+        self.stations["zones"] = self.stations["zones"].fillna("")
+        self.st = self.stations.set_index("station_id")
+        vals = pd.read_csv(FC_DIR / "station_values.csv", dtype={"station_id": str}, parse_dates=["date"])
+        self.values = {k: g.set_index("date") for k, g in vals.groupby("station_id")}
+        pred = pd.read_csv(FC_DIR / "station_predictions_2022.csv", dtype={"station_id": str}, parse_dates=["date"])
+        self.pred = pred.set_index(["station_id", "date"]).sort_index()
+        sp = pd.read_csv(FC_DIR / "station_probs_2022.csv", dtype={"station_id": str, "zone_code": str},
+                         parse_dates=["date"])
+        sp["zone_code"] = sp["zone_code"].fillna("")
+        self.sprobs = {k: g for k, g in sp[sp["zone_code"] != ""].groupby(["zone_code", "date"])}
+        zf = pd.read_csv(FC_DIR / "zone_forecast_2022.csv", parse_dates=["date"])
+        self.zf = zf.set_index(["zone_code", "date", "h"]).sort_index()
+        zl = pd.read_csv(FC_DIR / "zone_levels_2022_daily.csv", dtype=str, parse_dates=["date"])
+        self.zl = {k: g for k, g in zl.groupby(["zone_code", "date"])}
+        self.metrics = json.loads((FC_DIR / "metrics.json").read_text())
+        thr = T.load_reference_thresholds()
+        self.thr = thr[thr["zone_code"].notna()]
+        self.covered = set(self.thr["zone_code"])
+        gj = json.loads(ZONES_GEOJSON.read_text())
+        self.zones = {}
+        for f in gj["features"]:  # SUP and SOU features of a zone share the same polygon: keep one
+            code = f["properties"]["code"]
+            if code not in self.zones:
+                geom = shape(f["geometry"]).simplify(0.0005, preserve_topology=True)
+                self.zones[code] = {"name": f["properties"]["nom"], "geometry": mapping(geom)}
+        cov = [r["coverage90"] for r in self.metrics["value_metrics"]]
+        self.coverage_note = (f"90 % band measured on 2022: it contained the real value {min(cov):.0%} to "
+                              f"{max(cov):.0%} of the time (too narrow in an extreme year); probabilities are "
+                              f"clipped to [0.02, 0.98].")
+
+    # ----- in force today (VigiEau orders) -----
+    def in_force(self, code, d):
+        g = self.zl.get((code, pd.Timestamp(d)))
+        if g is None or g.empty:
+            return {"level": "aucune", "order": None, "by_type": [], "data_date": None,
+                    "source": "VigiEau, arrêtés de restriction 2022 (data/vigieau/zone_levels_2022_86.csv)",
+                    "note": "No restriction order in force on this date for this zone according to VigiEau 2022."}
+        by_type = []
+        for r in g.sort_values("zone_type").itertuples():
+            by_type.append({"zone_type": r.zone_type,
+                            "zone_type_label": "eaux superficielles" if r.zone_type == "SUP" else "eaux souterraines",
+                            "level": r.niveau,
+                            "order": {"title": f"Arrêté de restriction {r.numero}", "reference": r.numero,
+                                      "arrete_id": r.arrete_id, "start": r.date_debut, "end": r.date_fin,
+                                      "url": r.pdf, "article": None}})
+        top = max(by_type, key=lambda x: T.LEVEL_RANK[x["level"]])
+        return {"level": top["level"], "order": top["order"], "by_type": by_type, "data_date": top["order"]["start"],
+                "source": "VigiEau, arrêtés de restriction 2022",
+                "note": "Level = the higher of the surface (SUP) and groundwater (SOU) levels; when orders overlap the "
+                        "latest start date wins. The order's level comes from VigiEau; the article is not stored."}
+
+    # ----- zone forecast -----
+    def zone_forecast(self, code, d):
+        if code not in self.covered:
+            return None
+        rows = []
+        for h in HORIZONS:
+            key = (code, pd.Timestamp(d), h)
+            if key not in self.zf.index:
+                rows.append({"horizon_days": h, "level": None, "probability": None, "p_ge": None,
+                             "uncertainty": "no forecast: no measurement or no threshold period covers this window"})
+                continue
+            r = self.zf.loc[key]
+            p_ge = {l: _f(r[f"p_model_ge_{l}"], 3) for l in T.LEVELS}
+            if all(v is None for v in p_ge.values()):
+                rows.append({"horizon_days": h, "level": None, "probability": None, "p_ge": p_ge,
+                             "uncertainty": "no threshold applies in this window (outside 1 April - 31 October)"})
+                continue
+            lvl, exact = T.most_likely_level(p_ge)
+            na = [l for l, v in p_ge.items() if v is None]
+            rows.append({
+                "horizon_days": h, "date": str(d + timedelta(days=h)), "level": lvl, "probability": exact[lvl],
+                "p_level": exact, "p_ge": p_ge, "p_ge_alerte": p_ge["alerte"], "p_ge_crise": p_ge["crise"],
+                "not_applicable": na,
+                "baselines": {"persistence": {l: _f(r[f"p_pers_ge_{l}"], 3) for l in T.LEVELS},
+                              "trend": {l: _f(r[f"p_trend_ge_{l}"], 3) for l in T.LEVELS}},
+                "uncertainty": (f"P(>= alerte within {h} d) = {p_ge['alerte']}"
+                                + ("" if p_ge["crise"] is not None else "; no crise threshold in this period")
+                                + ". " + self.coverage_note)})
+        return rows
+
+    def data_date(self, code, d):
+        dates = []
+        for sid in self.thr[self.thr["zone_code"] == code]["station_code"].unique():
+            v = self.values.get(sid)
+            if v is None:
+                continue
+            x = v[(v.index <= pd.Timestamp(d)) & (v["value_age_days"] == 0)]
+            if len(x):
+                dates.append(x.index.max())
+        return str(min(dates).date()) if dates else None
+
+    def zone_props(self, code, d):
+        inf = self.in_force(code, d)
+        fc = self.zone_forecast(code, d)
+        covered = fc is not None
+        head = next((x for x in (fc or []) if x["horizon_days"] == 21), None)
+        in_score = LEVEL_SCORE.get(inf["level"], 0.0)
+        if head and head.get("p_ge"):
+            p = [head["p_ge"][l] or 0.0 for l in T.LEVELS]
+            f_score = sum(p) / 4
+            dryness = max(in_score, f_score)
+            basis = ("max(level in force: %.2f, expected forecast level within 21 days / 4: %.2f)"
+                     % (in_score, f_score))
+        else:
+            dryness, basis = in_score, "level in force only (no forecast for this zone or date)"
+        return {
+            "zone_id": code, "name": self.zones.get(code, {}).get("name"),
+            "today": str(d),
+            "in_force_today": inf,
+            "has_thresholds": covered,
+            "thresholds_reason": None if covered else UNCOVERED_REASON,
+            "forecast": {
+                "level": head["level"] if head else None, "horizon_days": 21,
+                "probability": head["probability"] if head else None,
+                "p_ge_alerte": head.get("p_ge_alerte") if head else None,
+                "p_ge_crise": head.get("p_ge_crise") if head else None,
+                "uncertainty": (head["uncertainty"] if head else
+                                ("no forecast: " + UNCOVERED_REASON) if not covered else "no forecast"),
+                "horizons": fc or [],
+                "data_date": self.data_date(code, d) if covered else None,
+                "rule": "P(zone >= level) = max over the zone's reference stations of P(crossing that level's "
+                        "threshold or a worse one); the orders' two-consecutive-days rule is ignored.",
+                "source": FORECAST_SOURCE,
+            },
+            "dryness": round(dryness, 3), "dryness_basis": basis,
+            "source": "VigiEau (zones and orders 2022); framework-order thresholds (data/regles/seuils_86.csv)",
+        }
+
+    # ----- one station -----
+    def station_block(self, code, sid, d):
+        s = self.st.loc[sid]
+        kind, unit = s["kind"], s["display_unit"]
+        off = None if pd.isna(s["offset_m"]) else float(s["offset_m"])
+        conv = lambda v: T.from_internal(v, unit, kind, off)  # noqa: E731
+        ts = pd.Timestamp(d)
+        v = self.values.get(sid)
+        hist, data_date, today_val = [], None, None
+        if v is not None:
+            w = v[(v.index > ts - pd.Timedelta(days=120)) & (v.index <= ts)]
+            hist = [{"date": str(i.date()), "value": _f(conv(r.value)), "measured": bool(r.value_age_days == 0)}
+                    for i, r in w.iterrows() if pd.notna(r.value)]
+            real = v[(v.index <= ts) & (v["value_age_days"] == 0)]
+            data_date = str(real.index.max().date()) if len(real) else None
+        trend, fcast = None, []
+        if (sid, ts) in self.pred.index:
+            r = self.pred.loc[(sid, ts)]
+            today_val = _f(conv(r["value"]))
+            k = 1000.0 if kind == "flow" else 1.0  # slopes: l/s per day -> m3/s per day; metres unchanged
+            trend = {"slope_7d": _f(r["slope_7d"] / k, 5), "slope_14d": _f(r["slope_14d"] / k, 5),
+                     "unit": f"{unit} per day"}
+            for h in HORIZONS:
+                fcast.append({"horizon_days": h, "date": str(d + timedelta(days=h)),
+                              "value": {q: _f(conv(r[f"end{h}_{q}"])) for q in ("q05", "q25", "q50", "q75", "q95")},
+                              "minimum": {q: _f(conv(r[f"min{h}_{q}"])) for q in ("q05", "q25", "q50", "q75", "q95")}})
+        rows = self.thr[(self.thr["zone_code"] == code) & (self.thr["station_code"] == sid)]
+        thresholds = []
+        for r in rows.itertuples():
+            a, b = T.period_bounds(r.period, d.year)
+            internal = T.to_internal(r.threshold_value, r.unit, r.indicator_kind, off)
+            thresholds.append({
+                "level": r.level, "level_label_in_text": r.level_label_in_text,
+                "value": _f(conv(internal)) if internal is not None else None, "unit": unit,
+                "threshold_text": r.threshold_text, "unit_in_text": r.unit,
+                "period": r.period, "period_start": str(a), "period_end": str(b),
+                "applies_today": a <= d <= b, "later_this_season": d < a,
+                "cadre_numero": r.cadre_numero, "cadre_id": r.cadre_id, "article": r.article, "page": r.page,
+                "persistence": r.persistence})
+        thresholds.sort(key=lambda x: (x["period_start"], T.LEVEL_RANK[x["level"]]))
+        probs = []
+        g = self.sprobs.get((code, ts))
+        for h in HORIZONS:
+            per = {}
+            if g is not None:
+                for r in g[(g["station_id"] == sid) & (g["h"] == h)].itertuples():
+                    if pd.isna(r.thr):
+                        continue
+                    per[r.level] = {"probability": _f(r.p_model, 3), "threshold": _f(conv(r.thr)),
+                                    "persistence": _f(r.p_pers, 0), "trend": _f(r.p_trend, 0)}
+            probs.append({"horizon_days": h, "levels": per})
+        name = s["hubeau_name"] if isinstance(s["hubeau_name"], str) else s["name"]
+        return {"code": sid, "name": name, "name_in_order": s["name"], "kind": kind, "unit": unit,
+                "unit_note": ("depth below the measuring point, negative (= -profondeur_nappe), as the order writes "
+                              f"it; offset {off} m NGF from Hub'Eau" if kind == "piezo" and unit == "m" else None),
+                "data_date": data_date, "value_today": today_val, "history": hist, "trend": trend,
+                "forecast": fcast, "thresholds": thresholds, "crossing_probabilities": probs,
+                "source": ("Hub'Eau hydrométrie QmnJ" if kind == "flow" else "Hub'Eau piézométrie")}
+
+
+_STORE = None
+
+
+def store():
+    global _STORE
+    if _STORE is None:
+        _STORE = _Store()
+    return _STORE
+
+
+@app.on_event("startup")
+def _load_forecast():
+    try:
+        store()
+    except FileNotFoundError as e:  # the API still serves /health, /ask, /feed
+        print(f"[nivo] forecast data not loaded: {e}")
+
+
+def _check_day(today):
+    d = today or DEMO_TODAY
+    if d.year != 2022:
+        raise HTTPException(400, f"today={d} is outside 2022: the demo replays 2022 only (forecasts and orders "
+                                 "exist for 2022-01-01 .. 2022-12-31).")
+    try:
+        return d, store()
+    except FileNotFoundError as e:
+        raise HTTPException(503, str(e))
+
+
 @app.get("/zones")
 def zones(today: date | None = None):
-    """Alert zones with their restriction level in force on `today`. GeoJSON FeatureCollection."""
-    return {
-        "sample": True,
-        "note": SAMPLE_NOTE,
-        "today": str(today) if today else None,
-        "type": "FeatureCollection",
-        "features": [
-            {
-                "type": "Feature",
-                "properties": {
-                    "zone_id": "SAMPLE-ZONE-1",
-                    "name": "Zone d'alerte SAMPLE 1",
-                    "in_force_today": {"level": "alerte", "order": SAMPLE_ORDER, "data_date": None},
-                    "forecast": {
-                        "level": "alerte_renforcee",
-                        "horizon_days": 14,
-                        "probability": None,
-                        "uncertainty": "SAMPLE: no model yet",
-                        "data_date": None,
-                    },
-                    "source": "VigiEau (SAMPLE)",
-                },
-                "geometry": {
-                    "type": "Polygon",
-                    "coordinates": [[[-0.6, 46.2], [-0.2, 46.2], [-0.2, 46.5], [-0.6, 46.5], [-0.6, 46.2]]],
-                },
-            },
-            {
-                "type": "Feature",
-                "properties": {
-                    "zone_id": "SAMPLE-ZONE-2",
-                    "name": "Zone d'alerte SAMPLE 2",
-                    "in_force_today": {"level": "vigilance", "order": SAMPLE_ORDER, "data_date": None},
-                    "forecast": {
-                        "level": "alerte",
-                        "horizon_days": 21,
-                        "probability": None,
-                        "uncertainty": "SAMPLE: no model yet",
-                        "data_date": None,
-                    },
-                    "source": "VigiEau (SAMPLE)",
-                },
-                "geometry": {
-                    "type": "Polygon",
-                    "coordinates": [[[-0.2, 46.2], [0.2, 46.2], [0.2, 46.5], [-0.2, 46.5], [-0.2, 46.2]]],
-                },
-            },
-        ],
-    }
+    """The 27 alert zones of Vienne: level in force on `today` (VigiEau) apart from our forecast. GeoJSON."""
+    d, st = _check_day(today)
+    feats = [{"type": "Feature", "properties": st.zone_props(code, d), "geometry": z["geometry"]}
+             for code, z in sorted(st.zones.items())]
+    return {"sample": False, "today": str(d), "type": "FeatureCollection", "features": feats,
+            "dryness_definition": "max(level in force as 0 / 0.25 / 0.5 / 0.75 / 1 for aucune .. crise, "
+                                  "expected forecast level within 21 days / 4 = mean of P(>= vigilance), "
+                                  "P(>= alerte), P(>= alerte_renforcee), P(>= crise))",
+            "geometry_note": "VigiEau 2022-08-15 polygons, simplified to 0.0005 degrees.",
+            "validation": "docs/forecast_validation.md"}
 
 
 @app.get("/forecast")
-def forecast(zone_id: str = "SAMPLE-ZONE-1", today: date | None = None):
-    """Threshold-crossing forecast for one zone, 1 to 3 weeks ahead. Computed by our model, never by the LLM."""
-    return {
-        "sample": True,
-        "note": SAMPLE_NOTE,
-        "zone_id": zone_id,
-        "today": str(today) if today else None,
-        "in_force_today": {"level": "alerte", "order": SAMPLE_ORDER, "data_date": None},
-        "forecast": [
-            {"horizon_days": h, "level": None, "probability": None, "interval": None,
-             "uncertainty": "SAMPLE: no model yet"}
-            for h in (7, 14, 21)
-        ],
-        "inputs": [
-            {"name": "piezometric level", "value": None, "unit": "m NGF", "source": "Hub'Eau piézométrie", "data_date": None},
-            {"name": "river flow", "value": None, "unit": "m3/s", "source": "Hub'Eau hydrométrie", "data_date": None},
-        ],
-        "validation_2022": {"score": None, "metric": None, "note": "SAMPLE: not computed yet"},
-    }
+def forecast(zone_id: str = "75_86_0031", today: date | None = None):
+    """Threshold-crossing forecast for one zone, 7 / 14 / 21 days ahead. Computed by our model, never by the LLM."""
+    d, st = _check_day(today)
+    if zone_id not in st.zones:
+        raise HTTPException(404, f"unknown zone {zone_id!r}; known: {sorted(st.zones)}")
+    props = st.zone_props(zone_id, d)
+    sids = sorted(st.thr[st.thr["zone_code"] == zone_id]["station_code"].unique())
+    stations = [st.station_block(zone_id, sid, d) for sid in sids if sid in st.st.index]
+    return {"sample": False, **props, "stations": stations,
+            "validation_2022": {"verdict": st.metrics["verdict"], "lead_times": st.metrics["lead_summary"],
+                                "doc": "docs/forecast_validation.md"}}
 
 
 class AskRequest(BaseModel):
