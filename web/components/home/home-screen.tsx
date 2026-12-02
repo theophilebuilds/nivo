@@ -190,14 +190,8 @@ export default function HomeScreen() {
 
       {/* left column: map, strip, profile */}
       <div className="absolute left-[57px] top-[258px] w-[calc(100%-57px-450px)] max-w-[933px]">
-        <div className="relative ml-[9px] h-[414px] overflow-hidden rounded-[14px]">
-          <div
-            className="absolute inset-0"
-            style={{
-              WebkitMaskImage: "radial-gradient(ellipse 80% 78% at 50% 50%, #000 62%, transparent 100%)",
-              maskImage: "radial-gradient(ellipse 80% 78% at 50% 50%, #000 62%, transparent 100%)",
-            }}
-          >
+        <div className="relative ml-[9px] h-[414px] overflow-hidden rounded-[14px] border border-white/15">
+          <div className="absolute inset-0">
             {today && (
               <ParcelMap
                 parcels={isFarm ? parcels : null}
@@ -208,8 +202,8 @@ export default function HomeScreen() {
               />
             )}
           </div>
-          <div className="pointer-events-none absolute inset-x-0 top-0 z-[450] h-[78px] bg-gradient-to-b from-[#0f1113]/90 to-transparent" />
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[450] h-[52px] bg-gradient-to-t from-[#16191d]/90 to-transparent" />
+          <div className="pointer-events-none absolute inset-x-0 top-0 z-[450] h-[64px] bg-black/80" />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[450] h-[30px] bg-black/80" />
           <div className="pointer-events-none absolute left-[17px] top-[13px] z-[500]">
             <p className="text-[14.5px] leading-[18px] text-[var(--h-text)] [text-shadow:0_1px_2px_rgba(0,0,0,.6)]">{PLACE[profileId]?.[0]}</p>
             <p className="mt-[2px] text-[11.5px] leading-[15px] text-[var(--h-text-2)] [text-shadow:0_1px_2px_rgba(0,0,0,.6)]">

@@ -169,8 +169,8 @@
   --h-text-2: #c4cad4;
   --h-muted: #8b919c;
   --h-faint: #5d636d;
-  --h-card: #13161b;
-  --h-card-2: #191e25;
+  --h-card: #1a1d23;
+  --h-card-2: #22262e;
   --h-line: #252b34;
   --h-line-2: #3c4048;
   --h-icon-bg: #292e37;
@@ -179,10 +179,10 @@
   --h-no: #df7e76;
   --h-warn: #e1b17a;
   color: var(--h-text);
-  background: linear-gradient(180deg, var(--h-bg-top) 0%, #101215 45%, #16191d 72%, var(--h-bg-bottom) 100%);
+  background: #000;
   min-height: 100vh;
 }
-.home-dark .leaflet-container { background: #1a1d21; font-family: inherit; }
+.home-dark .leaflet-container { background: #000; font-family: inherit; }
 .home-dark .leaflet-control-attribution { display: none; }
 .leaflet-tooltip.parcel-label {
   background: rgba(17, 19, 22, 0.86);
@@ -195,3 +195,8 @@
   border-radius: 4px;
 }
 .leaflet-tooltip.parcel-label::before { display: none; }
+/* home: plain black around the fixed-height home too (no white band below it on tall screens) */
+body:has(.home-dark),
+.bg-background:has(> .home-dark) {
+  background: #000;
+}
