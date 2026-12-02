@@ -40,7 +40,11 @@ services:
         sync: false
       - key: TWILIO_WHATSAPP_FROM
         sync: false
-      - key: DEMO_WHATSAPP_TO
+      - key: DEMO_PHONE_FARM
+        sync: false
+      - key: DEMO_PHONE_GOLF
+        sync: false
+      - key: DEMO_PHONE_INDUSTRY
         sync: false
       - key: TWILIO_WEBHOOK_URL
         sync: false
