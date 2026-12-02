@@ -75,6 +75,9 @@ class RuleRow(BaseModel):
                                               "applies_to_all_zones")
     applies_to_all_zones: bool = Field(description="true when the text applies to every zone of the order")
     zone_text: str | None = Field(default=None, description="zone / reference point as written")
+    resource_types: list[str] = Field(default_factory=list,
+                                      description="'SUP' (river / surface water withdrawals) and/or 'SOU' (groundwater "
+                                                  "withdrawals) when the order distinguishes them; empty = both")
     levels: list[Level] = Field(min_length=1)
     water_use: WaterUse
     use_text: str = Field(min_length=1, description="the use as written in the order")
@@ -89,6 +92,14 @@ class RuleRow(BaseModel):
     start_date: date | None = None
     end_date: date | None = None
     exceptions: str | None = None
+
+    @field_validator("resource_types")
+    @classmethod
+    def _resources(cls, v):
+        for r in v:
+            if r not in ("SUP", "SOU"):
+                raise ValueError(f"resource type must be SUP or SOU, not {r}")
+        return v
 
     @field_validator("zone_codes")
     @classmethod

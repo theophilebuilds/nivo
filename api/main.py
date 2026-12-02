@@ -11,12 +11,13 @@ In /ask and /feed, values are placeholders until the assistant and the feed are 
 
 import json
 from datetime import date, timedelta
+from typing import Literal
 
 import numpy as np
 import pandas as pd
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 from shapely.geometry import mapping, shape
 
 from bot.whatsapp_bot import router as whatsapp_router
@@ -330,23 +331,32 @@ class AskRequest(BaseModel):
     profile_id: str | None = None
     parcel_id: str | None = None
     day: date | None = None
+    model: Literal["nebius", "baseline"] = "nebius"
+
+    @field_validator("question")
+    @classmethod
+    def _non_empty(cls, v):
+        if not v or not v.strip():
+            raise ValueError("question is empty")
+        return v.strip()
 
 
 @app.post("/ask")
 def ask(req: AskRequest):
-    """Q&A about what the order allows. The real version calls the Nebius model on the order text."""
-    return {
-        "sample": True,
-        "note": SAMPLE_NOTE,
-        "question": req.question,
-        "answer": "SAMPLE answer: the assistant is not wired yet. No rule is stated here.",
-        "allowed": None,
-        "in_force_today": {"level": "alerte", "order": SAMPLE_ORDER, "data_date": None},
-        "forecast": {"level": None, "horizon_days": None, "uncertainty": "SAMPLE: no model yet"},
-        "citations": [SAMPLE_ORDER],
-        "model": None,
-        "latency_ms": None,
-    }
+    """Answers "can I do X on parcel Y on day Z?". Code resolves parcel -> zone -> level in force -> matching rows of the rules
+    table (data/rules/rules_86.json, or NIVO_RULES_FILE) + our forecast; the model only writes the answer from those
+    rows and cites the article (src/assistant/answer.py). Defaults: first demo profile and parcel, day 2022-04-29."""
+    from src.assistant import answer as assistant  # loaded on first use: keeps API start-up light
+
+    try:
+        return assistant.answer(req.question, profile_id=req.profile_id, parcel_id=req.parcel_id, day=req.day,
+                                model=req.model)
+    except LookupError as e:
+        raise HTTPException(404, str(e))
+    except assistant.ModelUnavailable as e:
+        raise HTTPException(503, str(e))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
 
 
 @app.get("/feed")

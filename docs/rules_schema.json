@@ -55,6 +55,14 @@
           "description": "zone / reference point as written",
           "title": "Zone Text"
         },
+        "resource_types": {
+          "description": "'SUP' (river / surface water withdrawals) and/or 'SOU' (groundwater withdrawals) when the order distinguishes them; empty = both",
+          "items": {
+            "type": "string"
+          },
+          "title": "Resource Types",
+          "type": "array"
+        },
         "levels": {
           "items": {
             "$ref": "#/$defs/Level"
