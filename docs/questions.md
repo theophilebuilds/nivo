@@ -65,3 +65,17 @@ Each item: the question, the default I picked to keep going, and whether it need
 26. **Map colour.** DECIDED (2026-12-02): the fill is the forecast only (`dryness` = expected level within 21 days / 4,
     `null` when there is no forecast); the level in force is shown apart on each zone (outline thickness + short label
     V / A / AR / C), never mixed into the colour.
+
+## Track B (2026-12-02)
+27. **Claude baseline: new dependency `anthropic`.** The Claude docs say to call Claude with the official SDK, not an
+    OpenAI-compatible shim, so `anthropic` is added to requirements.txt; `src/llm.py` routes a baseline model id
+    starting with `claude-` to it. Default `BASELINE_MODEL=claude-opus-5-5` ("un gros modèle fermé"; $4 / $20 per
+    million tokens). Opus 5.5 rejects `temperature`, thinking is always on, effort stays at its default unless
+    `BASELINE_EFFORT` is set.
+28. **`.env` lost three keys.** `BASELINE_API_KEY`, `TWILIO_ACCOUNT_SID` and `TWILIO_AUTH_TOKEN` are no longer in `.env`
+    (the file was rewritten at 10:56). The Claude baseline and the WhatsApp alerts cannot run until they are back.
+29. **Nebius price unknown.** The Token Factory price page refuses automated reads. Cost for Nebius is "unknown" until
+    `eval/prices.json` is filled; meanwhile a token budget (5 M tokens for all Nebius calls, `NEBIUS_TOKEN_BUDGET`)
+    stops spending well before 20 USD at any plausible "Flash" price.
+30. **What the extraction reads.** 85 of 86 Vienne restriction orders are scans: the rules come from the 5 framework
+    orders and the text pages of 2 restriction orders. Zone levels per day already come from VigiEau's CSV.

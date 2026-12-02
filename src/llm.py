@@ -37,7 +37,8 @@ MODELS = {
     "nebius": {"key": "NEBIUS_API_KEY", "base_url": "NEBIUS_BASE_URL", "model": "NEBIUS_MODEL"},
     # batch rule extraction from the orders (same key and regional base URL, read from .env only)
     "nebius_extraction": {"key": "NEBIUS_API_KEY", "base_url": "NEBIUS_BASE_URL", "model": "NEBIUS_MODEL_EXTRACTION"},
-    # BASELINE_BASE_URL is optional: empty = the OpenAI API (see docs/questions.md)
+    # Baseline: a model id starting with "claude-" is called with the official anthropic SDK (BASELINE_BASE_URL unused);
+    # any other id goes through the openai SDK (BASELINE_BASE_URL empty = the OpenAI API). See docs/questions.md.
     "baseline": {"key": "BASELINE_API_KEY", "base_url": "BASELINE_BASE_URL", "model": "BASELINE_MODEL"},
 }
 
@@ -71,18 +72,47 @@ def chat(name, messages, **kwargs):
     c = config(name)
     if name.startswith("nebius") and usage_so_far("nebius") >= NEBIUS_TOKEN_BUDGET:
         raise BudgetExceeded(f"Nebius token budget reached ({NEBIUS_TOKEN_BUDGET} tokens): ask the person before going on")
-    client = OpenAI(api_key=c["api_key"], base_url=c["base_url"])
-    t0 = time.perf_counter()
-    resp = client.chat.completions.create(model=c["model"], messages=messages, **kwargs)
-    latency = time.perf_counter() - t0
-    u = resp.usage
+    if c["model"].startswith("claude-"):
+        text, latency, ptok, ctok = _chat_anthropic(c, messages, **kwargs)
+    else:
+        client = OpenAI(api_key=c["api_key"], base_url=c["base_url"])
+        t0 = time.perf_counter()
+        resp = client.chat.completions.create(model=c["model"], messages=messages, **kwargs)
+        latency = time.perf_counter() - t0
+        text = resp.choices[0].message.content
+        ptok = resp.usage.prompt_tokens if resp.usage else None
+        ctok = resp.usage.completion_tokens if resp.usage else None
     pin, pout = prices(name)
-    cost = (u.prompt_tokens * pin + u.completion_tokens * pout) / 1e6 if (u and pin is not None and pout is not None) else None
+    cost = (ptok * pin + ctok * pout) / 1e6 if (ptok is not None and ctok is not None and pin is not None
+                                                and pout is not None) else None
     USAGE_LOG.parent.mkdir(parents=True, exist_ok=True)
     with open(USAGE_LOG, "a") as f:
         f.write(json.dumps({"ts": time.time(), "name": name, "model": c["model"],
-                            "prompt_tokens": u.prompt_tokens if u else None,
-                            "completion_tokens": u.completion_tokens if u else None, "cost_usd": cost}) + "\n")
-    return {"model": c["model"], "text": resp.choices[0].message.content, "latency_s": latency,
-            "prompt_tokens": u.prompt_tokens if u else None, "completion_tokens": u.completion_tokens if u else None,
-            "cost_usd": cost}
+                            "prompt_tokens": ptok, "completion_tokens": ctok, "cost_usd": cost}) + "\n")
+    return {"model": c["model"], "text": text, "latency_s": latency,
+            "prompt_tokens": ptok, "completion_tokens": ctok, "cost_usd": cost}
+
+
+def _chat_anthropic(c, messages, **kwargs):
+    """Claude baseline through the official anthropic SDK. OpenAI-style messages: 'system' entries become the system
+    parameter. temperature and response_format are dropped (Claude Opus 5.5 rejects sampling parameters; JSON is asked
+    for in the prompt, as for Nebius). Thinking is always on for Opus 5.5; effort stays at its default unless
+    BASELINE_EFFORT is set. max_tokens leaves room for thinking (completion tokens include it and are billed)."""
+    import anthropic
+
+    system = "\n\n".join(m["content"] for m in messages if m["role"] == "system")
+    msgs = [{"role": m["role"], "content": m["content"]} for m in messages if m["role"] != "system"]
+    params = {"model": c["model"], "max_tokens": max(int(kwargs.get("max_tokens") or 0), 16000), "messages": msgs}
+    if system:
+        params["system"] = system
+    if os.getenv("BASELINE_EFFORT"):
+        params["output_config"] = {"effort": os.getenv("BASELINE_EFFORT")}
+    client = anthropic.Anthropic(api_key=c["api_key"])
+    t0 = time.perf_counter()
+    resp = client.messages.create(**params)
+    latency = time.perf_counter() - t0
+    if resp.stop_reason == "refusal":
+        text = None
+    else:
+        text = "".join(b.text for b in resp.content if b.type == "text")
+    return text, latency, resp.usage.input_tokens, resp.usage.output_tokens

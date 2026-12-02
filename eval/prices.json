@@ -1,5 +1,12 @@
 {
-  "_note": "USD per million tokens. Fill in from the Nebius Token Factory and baseline price pages. null = unknown, cost is then reported as unknown.",
-  "nebius": {"input_per_million_usd": null, "output_per_million_usd": null},
-  "baseline": {"input_per_million_usd": null, "output_per_million_usd": null}
+  "_note": "USD per million tokens. Nebius: fill in from the Token Factory price page (it refuses automated reads). null = unknown, cost is then reported as unknown.",
+  "nebius": {
+    "input_per_million_usd": null,
+    "output_per_million_usd": null
+  },
+  "baseline": {
+    "input_per_million_usd": 4.0,
+    "output_per_million_usd": 20.0,
+    "_source": "claude-opus-5-5, Anthropic first-party API price (claude-api skill table, cached 2026-11-03)"
+  }
 }

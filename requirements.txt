@@ -11,3 +11,4 @@ openai
 python-dotenv
 pytest
 h5py
+anthropic
