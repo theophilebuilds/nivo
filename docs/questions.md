@@ -49,3 +49,16 @@ Each item: the question, the default I picked to keep going, and whether it need
     remembered in `data/whatsapp_sent.json` so they are not sent twice.
 21. **Alert trigger.** Feed alerts are sent on demand (`python -m bot.whatsapp_bot` or `POST /whatsapp/send-feed-alerts`), not
     on a schedule. For the demo you can trigger it live when "today" moves.
+
+## Forecast (track A, 2026-12-02)
+22. **Zones were redrawn in 2022.** None of the 2018-2021 Vienne zone codes or names exists in 2022 (old zones were named
+    after their reference station, new ones after their basin). Default: the forecast predicts each **reference station's
+    value** 7/14/21 days ahead (trend + uncertainty band) and compares it to the **2022 framework-order thresholds**;
+    trained on station data 2010-2021, validated on 2022 against the real orders. Zone level = level implied by its stations.
+23. **Sentinel-2 (Copernicus Data Space).** Not used in track A: needs an account (none available), and CLAUDE.md puts
+    satellite tracking out of scope. The EDO Combined Drought Indicator already includes satellite vegetation (fAPAR).
+24. **Nebius base URL and model id.** `.env` has the key but `NEBIUS_BASE_URL` and `NEBIUS_MODEL` are empty, and
+    `BASELINE_MODEL` too. CLAUDE.md says they come from the Nebius console: please fill them. Track A does not need them;
+    the advice comparison does.
+25. **Keys moved.** The real keys were in `.env.example` (tracked by git, never committed): moved to `.env` (ignored),
+    `.env.example` back to names only.
