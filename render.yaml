@@ -1,0 +1,49 @@
+# Render Blueprint for the Nivo API (FastAPI). The frontend (web/) is deployed on Vercel separately:
+# Vercel project root directory = web, env var NEXT_PUBLIC_API_URL = this service's public URL.
+#
+# Nothing is downloaded at startup: the API reads the small committed files in demo_data/ (NIVO_DATA_DIR), exported
+# from the local data/ by `python scripts/export_demo_data.py`. Every key is an env var with `sync: false` (entered in
+# the Render dashboard when the Blueprint is created), never in this file or in the code.
+services:
+  - type: web
+    name: nivo-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn api.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.15
+      - key: NIVO_DATA_DIR
+        value: demo_data
+      # Nebius Token Factory (open model). The regional base URL can change without notice: keep it in env only.
+      - key: NEBIUS_API_KEY
+        sync: false
+      - key: NEBIUS_BASE_URL
+        sync: false
+      - key: NEBIUS_MODEL
+        sync: false
+      - key: NEBIUS_MODEL_EXTRACTION
+        sync: false
+      - key: NEBIUS_TOKEN_BUDGET
+        sync: false
+      # Baseline (Claude) for the comparison
+      - key: BASELINE_API_KEY
+        sync: false
+      - key: BASELINE_MODEL
+        sync: false
+      # Twilio WhatsApp Sandbox (demo phone only)
+      - key: TWILIO_ACCOUNT_SID
+        sync: false
+      - key: TWILIO_AUTH_TOKEN
+        sync: false
+      - key: TWILIO_WHATSAPP_FROM
+        sync: false
+      - key: DEMO_WHATSAPP_TO
+        sync: false
+      - key: TWILIO_WEBHOOK_URL
+        sync: false
+      # URL the WhatsApp webhook uses to reach /ask and /feed: this service's own public URL
+      - key: NIVO_API_URL
+        sync: false

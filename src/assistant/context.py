@@ -21,7 +21,7 @@ from shapely.validation import make_valid
 from src.forecast import thresholds as T
 
 ROOT = Path(__file__).resolve().parents[2]
-DATA = ROOT / "data"
+from src.collecte.common import DATA, data_file  # noqa: E402  (NIVO_DATA_DIR-aware)
 PROFILES = Path(__file__).resolve().parent / "demo_profiles.json"
 ZONES_GEOJSON = DATA / "vigieau" / "zones_2022" / "zones_86_2022-08-15.geojson"
 ZONE_LEVELS = DATA / "vigieau" / "zone_levels_2022_86.csv"
@@ -149,7 +149,7 @@ def governing_docs(order):
 
 @lru_cache(maxsize=1)
 def _forecast_table():
-    zf = pd.read_csv(FC_DIR / "zone_forecast_2022.csv", dtype={"zone_code": str})
+    zf = pd.read_csv(data_file(FC_DIR / "zone_forecast_2022.csv"), dtype={"zone_code": str})
     return {(r["zone_code"], r["date"], int(r["h"])): r for r in zf.to_dict("records")}
 
 
@@ -165,7 +165,7 @@ def _station_data():
     thr = T.load_reference_thresholds()
     thr = thr[thr["zone_code"].notna()]
     by_zone = {z: sorted(g["station_code"].unique()) for z, g in thr.groupby("zone_code")}
-    vals = pd.read_csv(FC_DIR / "station_values.csv", dtype={"station_id": str}, parse_dates=["date"])
+    vals = pd.read_csv(data_file(FC_DIR / "station_values.csv"), dtype={"station_id": str}, parse_dates=["date"])
     vals = vals[vals["value_age_days"] == 0]
     last = {sid: sorted(g["date"]) for sid, g in vals.groupby("station_id")}
     return by_zone, last

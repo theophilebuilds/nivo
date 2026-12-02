@@ -20,7 +20,8 @@ from src.assistant.schema import RulesTable, WaterUse
 from src.forecast import thresholds as T
 
 ROOT = Path(__file__).resolve().parents[2]
-RULES_FILE = ROOT / "data" / "rules" / "rules_86.json"
+from src.collecte.common import DATA  # noqa: E402
+RULES_FILE = DATA / "rules" / "rules_86.json"
 MAX_ROWS = 15
 MAX_TOKENS = 700
 ALLOWED = ("oui", "non", "sous_conditions", "inconnu")

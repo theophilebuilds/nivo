@@ -1,6 +1,7 @@
 """Shared download helpers for the collectors. Every download is cached in data/ and never fetched twice."""
 
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -8,7 +9,16 @@ from pathlib import Path
 import requests
 
 ROOT = Path(__file__).resolve().parents[2]
-DATA = ROOT / "data"
+# Data directory: data/ locally (git-ignored, filled by the collectors); on a deployed API set NIVO_DATA_DIR=demo_data,
+# the small committed files exported by scripts/export_demo_data.py. Relative paths are taken from the repo root.
+DATA = ROOT / (os.getenv("NIVO_DATA_DIR") or "data")
+
+
+def data_file(path):
+    """`path` if it exists, else its gzipped copy `path.gz` if that exists (pandas reads both), else `path`."""
+    path = Path(path)
+    gz = path.with_name(path.name + ".gz")
+    return gz if not path.exists() and gz.exists() else path
 DEFAULT_DEPTS = ["79", "86", "17"]
 
 session = requests.Session()

@@ -21,7 +21,7 @@ from pydantic import BaseModel, field_validator
 from shapely.geometry import mapping, shape
 
 from bot.whatsapp_bot import router as whatsapp_router
-from src.collecte.common import DATA
+from src.collecte.common import DATA, data_file
 from src.forecast import thresholds as T
 
 app = FastAPI(title="Nivo API", version="0.0.1")
@@ -29,7 +29,8 @@ app.include_router(whatsapp_router)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
+    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+    allow_origin_regex=r"https://([a-z0-9-]+\.)*vercel\.app",  # Vercel production and preview deployments
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -77,23 +78,23 @@ class _Store:
     def __init__(self):
         need = ["stations.csv", "station_values.csv", "station_predictions_2022.csv", "station_probs_2022.csv",
                 "zone_forecast_2022.csv", "zone_levels_2022_daily.csv", "metrics.json"]
-        missing = [n for n in need if not (FC_DIR / n).exists()]
+        missing = [n for n in need if not data_file(FC_DIR / n).exists()]
         if missing:
             raise FileNotFoundError(f"missing {missing} in {FC_DIR}: run `python -m src.forecast.model 86`")
-        self.stations = pd.read_csv(FC_DIR / "stations.csv", dtype={"station_id": str, "zones": str})
+        self.stations = pd.read_csv(data_file(FC_DIR / "stations.csv"), dtype={"station_id": str, "zones": str})
         self.stations["zones"] = self.stations["zones"].fillna("")
         self.st = self.stations.set_index("station_id")
-        vals = pd.read_csv(FC_DIR / "station_values.csv", dtype={"station_id": str}, parse_dates=["date"])
+        vals = pd.read_csv(data_file(FC_DIR / "station_values.csv"), dtype={"station_id": str}, parse_dates=["date"])
         self.values = {k: g.set_index("date") for k, g in vals.groupby("station_id")}
-        pred = pd.read_csv(FC_DIR / "station_predictions_2022.csv", dtype={"station_id": str}, parse_dates=["date"])
+        pred = pd.read_csv(data_file(FC_DIR / "station_predictions_2022.csv"), dtype={"station_id": str}, parse_dates=["date"])
         self.pred = pred.set_index(["station_id", "date"]).sort_index()
-        sp = pd.read_csv(FC_DIR / "station_probs_2022.csv", dtype={"station_id": str, "zone_code": str},
+        sp = pd.read_csv(data_file(FC_DIR / "station_probs_2022.csv"), dtype={"station_id": str, "zone_code": str},
                          parse_dates=["date"])
         sp["zone_code"] = sp["zone_code"].fillna("")
         self.sprobs = {k: g for k, g in sp[sp["zone_code"] != ""].groupby(["zone_code", "date"])}
-        zf = pd.read_csv(FC_DIR / "zone_forecast_2022.csv", parse_dates=["date"])
+        zf = pd.read_csv(data_file(FC_DIR / "zone_forecast_2022.csv"), parse_dates=["date"])
         self.zf = zf.set_index(["zone_code", "date", "h"]).sort_index()
-        zl = pd.read_csv(FC_DIR / "zone_levels_2022_daily.csv", dtype=str, parse_dates=["date"])
+        zl = pd.read_csv(data_file(FC_DIR / "zone_levels_2022_daily.csv"), dtype=str, parse_dates=["date"])
         self.zl = {k: g for k, g in zl.groupby(["zone_code", "date"])}
         self.metrics = json.loads((FC_DIR / "metrics.json").read_text())
         thr = T.load_reference_thresholds()

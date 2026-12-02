@@ -1,0 +1,40 @@
+station_id,kind,name,hubeau_name,display_unit,offset_m,offset_spread_m,zones,has_data_2022,rain_distance_km,source
+04855X0077/PZ,piezo,Piézomètre de Doué�La�Fontaine (Cénomanien Libre) 04855X0077/PZ,Doué-en-Anjou,m NGF,57.83,0.0,,True,34.81,built with build_station (outside the département)
+05662X0005/S,piezo,Piézomètre de Puzé 1 à Champigny le sec,Champigny en Rochereau,m,97.85,0.0,75_86_0011,True,6.59,feature table 86
+05662X0024/S,piezo,Piézomètre de Cuhon 1 (Jurassique Moyen Captif) à Cuhon,Cuhon,m,99.72,0.0,,True,13.53,feature table 86
+05662X0073/S,piezo,Piézomètre de Cuhon 2 (Jurassique Supérieur Libre) à Cuhon,Cuhon,m,99.72,0.0,,True,13.48,feature table 86
+05664X0064/S6,piezo,Piézomètre de Chabournay à Chabournay,Chabournay,m,85.98,0.0,75_86_0011,True,3.61,feature table 86
+05666X0006/P,piezo,Piézomètre de Villiers à Villiers,Villiers,m,129.99,0.0,75_86_0009,True,6.01,feature table 86
+05668X0080/P,piezo,Piézomètre des Lourdines à Migné-Auxance,Migné-Auxances,m,103.75,0.0,75_86_0009,True,5.64,feature table 86
+05891X0044/F,piezo,Piézomètre de La Raudière,Latillé,m,146.09,0.0,,True,5.81,feature table 86
+05892X0032/F,piezo,Piézomètre de La Preille,Boivre-la-Vallée,m,145.79,0.0,,True,1.72,feature table 86
+05896X0058/CAGNOC,piezo,Piézomètre de Cagnoche à Coulombiers,Coulombiers,m,153.56,0.0,75_86_0030,True,10.44,feature table 86
+05905X0047/F2,piezo,Piézomètre de la Vallée Moreau aux Roches-Prémaries,Roches-Prémarie-Andillé,m,125.76,0.0,75_86_0030,True,13.16,feature table 86
+06121X0001/S,piezo,Piézomètre de Rouillé,Rouillé,m,152.97,0.0,,True,6.04,feature table 86
+06123X0044/S,piezo,Piézomètre de Choué,Celle-Lévescault,m,111.08,0.0,,True,6.7,feature table 86
+06124X0026/F,piezo,Piézomètre de Fontjoise,Château-Larcher,m,98.95,0.0,,True,13.0,feature table 86
+06131X0035/DAUFFA,piezo,Piézomètre du Petit chez Dauffard,Magné,m,134.36,0.0,75_86_0010,True,3.86,feature table 86
+06135X0049/S,piezo,Piézomètre de La Charpraie,La Ferrière-Airoux,m,125.54,0.0,75_86_0010,True,2.31,feature table 86
+06373X0113/P,piezo,Commune de SAINT-PIERRE-d'EXIDEUIL : Piézomètre de Bonnardelière,Blanzay,m,118.0,0.0,,True,4.22,feature table 86
+06381X0033/S,piezo,Piézomètre des Saizines,Saint-Romain,m,151.28,0.0,,True,8.62,feature table 86
+06381X0040/S,piezo,Piézomètre des Renardières à SAINT-ROMAIN,Saint-Romain,m,137.55,0.0,75_86_0031,True,7.98,feature table 86
+L140061001,flow,Site hydrométrique de Lussac�Les�Châteaux sur la Vienne,La Vienne à Lussac-les-Châteaux - Pont de Mazerolles,m3/s,,,75_86_0022;75_86_0023;75_86_0024,True,2.61,feature table 86
+L210301001,flow,Site hydrométrique de Voulon (Neuil) sur le Clain,La Dive [du Sud] à Voulon [Neuil],m3/s,,,75_86_0014,True,9.52,feature table 86
+L220161002,flow,Site hydrométrique de VOULON (Petit Allier) sur le Clain (Vivonne),Le Clain à Voulon [Petit Allier],m3/s,,,75_86_0031,True,11.03,feature table 86
+L225301001,flow,Site hydrométrique de Cloué,La Vonne à Cloué [Pont de Cloué],m3/s,,,75_86_0012,True,3.38,feature table 86
+L231301001,flow,Site hydrométrique de Château�Larcher,La Clouère à Château-Larcher [Le Rozeau],m3/s,,,75_86_0010,True,12.92,feature table 86
+L234161002,flow,Site hydrométrique de POITIERS sur le Clain,Le Clain à Poitiers - Pont-Neuf,m3/s,,,75_86_0030,True,3.33,feature table 86
+L240403001,flow,Site hydrométrique de Vouneuil�sous�Biard sur la Boivre,La Boivre à Vouneuil-sous-Biard [La Ribalière],m3/s,,,75_86_0013,True,3.48,feature table 86
+L244301001,flow,Site hydrométrique de Quinçay sur l'Auxance,L'Auxance à Quinçay [Rochecourbe],m3/s,,,75_86_0009,True,5.49,feature table 86
+L252301001,flow,Site hydrométrique de Saint Martin la Pallu,La Palu à Vendeuvre-du-Poitou [Chincé],m3/s,,,75_86_0011,True,8.05,feature table 86
+L303301001,flow,Site hydrométrique de Châtellerault sur l'Ozon,L'Ozon à Châtellerault [Moulin des Halles],m3/s,,,75_86_0020,True,4.43,feature table 86
+L312301001,flow,Site hydrométrique de Thuré sur l'Envigne,L'Envigne à Thuré [Pont de Besse],m3/s,,,75_86_0018,True,6.23,feature table 86
+L320062001,flow,Site hydrométrique d’Ingrandes�sur�Vienne,La Vienne à Ingrandes,m3/s,,,75_86_0018;75_86_0019;75_86_0020;75_86_0021,True,7.08,feature table 86
+L541181001,flow,Site hydrométrique de Montmorillon sur la Gartempe,La Gartempe à Montmorillon,m3/s,,,75_86_0006,True,2.5,feature table 86
+L574192002,flow,Site hydrométrique d'Angles�sur�l'Anglin sur l'Anglin,L'Anglin à Angles-sur-l'Anglin - Pont d'Angles,m3/s,,,75_86_0001,True,15.5,feature table 86
+L580181001,flow,Site hydrométrique de Vicq sur Gartempe sur la Gartempe,La Gartempe à Vicq-sur-Gartempe - Vicq Bourg,m3/s,,,75_86_0001;75_86_0006,True,14.64,feature table 86
+L602071001,flow,Site hydrométrique de Leugny sur la Creuse,La Creuse à Leugny,m3/s,,,75_86_0003,True,14.36,feature table 86
+L700061001,flow,Site hydrométrique de Nouâtre,La Vienne à Nouâtre,m3/s,,,,True,26.36,built with build_station (outside the département)
+L712301001,flow,Site hydrométrique de Léméré,La Veude à Lémeré [Moulin de Coutureau],m3/s,,,75_86_0008,True,17.4,built with build_station (outside the département)
+L852301001,flow,Site hydrométrique de Pouançay,Le canal de la Dive à Pouançay [La Motte Bourbon],m3/s,,,,True,15.79,feature table 86
+R222001003,flow,Station de VINDELLE,La Charente à Vindelle - Coursac,m3/s,,,75_86_0002,True,48.94,built with build_station (outside the département)
