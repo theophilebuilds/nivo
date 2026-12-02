@@ -19,3 +19,18 @@ Each item: the question, the default I picked to keep going, and whether it need
 8. **Token prices.** CLAUDE.md gives no prices. Default: `eval/prices.json` with null values; cost is reported as "unknown"
    until you fill it from the Nebius Token Factory and baseline price pages. I did not invent any price.
 9. **Which models?** Nebius model id and baseline (e.g. an OpenAI GPT model) are yours to pick.
+
+## Data
+10. **Third candidate département.** Added Charente-Maritime (17): same groundwater system, largest irrigation volumes, shares
+    the Marais Poitevin with 79. See `docs/departement.md`. Decision is yours.
+11. **"Continuous 2010-2022" definition.** Not given. Default: measurement on ≥ 90 % of days and no gap > 60 days.
+12. **Unlisted dependency — EDO.** Reading the EDO Combined Drought Indicator needs `h5py` (or `xarray` + `netCDF4`) for the
+    `.nc`, or `rasterio` / `tifffile` for the GeoTIFF zip. Not installed. Simplest: `h5py`. Your call.
+13. **Unlisted dependency — OCR.** Most 2022 restriction orders are scanned PDFs. Options: `ocrmypdf` + Tesseract (system
+    install), or a vision model on Nebius Token Factory (also a "model advantage" story). Not installed. Your call.
+14. **Marais Poitevin framework orders return HTTP 403** on VigiEau's storage (79 and 17). Fetch them from the prefectures if 79 is chosen.
+15. **SIM2 soil moisture.** Only 2022 downloaded (136 MB/year). Training the forecast on 2010-2021 needs ≈ 1.6 GB more.
+    Default: not downloaded; add years in `SIM_YEARS` in `src/collecte/meteofrance.py`.
+16. **`restrictions.csv` is current (2026), not 2022.** The 2022 use-by-level rules must come from the 2022 order PDFs.
+17. **Zone maps.** Only 2022-08-15 extracted. Zones barely change during a season, so one snapshot is the default; add days
+    in `SNAPSHOT_DAYS` in `src/collecte/vigieau.py` if needed.
