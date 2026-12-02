@@ -70,7 +70,7 @@ export function SitesPanel({
               {inf && st?.at_moment?.kind === "forecast" && (
                 <p className="text-xs text-muted-foreground">
                   Aujourd&apos;hui : {LEVEL_FR[inf.level]}
-                  {inf.order ? ` (arrêté ${inf.order.numero}, depuis le ${frShort(inf.since)})` : ""}
+                  {inf.order ? ` depuis le ${frShort(inf.since)} (arrêté en cours : ${inf.order.numero})` : ""}
                 </p>
               )}
             </button>

@@ -1,7 +1,9 @@
-"""Top sentence of the main screen, core logic (src/assistant/situation.py): calm case, a coming restriction (with its
-probability and horizon), a restriction in force (in force first, its order kept apart from the forecast), a past day,
-missing forecast; in force and forecast never mixed; uncertainty always present. Fakes replace the data files, so these
-run without data/; the last test uses the committed demo_data/ when it is there. No model call."""
+"""Top sentence of the main screen, core logic (src/assistant/situation.py): calm case, a coming restriction (most
+likely level, its probability and horizon: the one reading of the screen), a restriction in force (in force first, its
+order kept apart from the forecast; "since" = first day of the unbroken run, an order renewed at the same level does
+not move it), a past day, missing forecast, the length cap; in force and forecast never mixed; uncertainty always
+present. Fakes replace the data files, so these run without data/; the last test uses the committed demo_data/ when it
+is there. No model call."""
 
 import os
 import sys
@@ -25,14 +27,18 @@ def zones_fn(site):
             "note": None}
 
 
-def level_fn_for(level="aucune", since="2022-04-20"):
+def level_fn_for(level="aucune", since="2022-04-20", renewed_on=None, by_type=None):
+    """Level `level` from `since` (order AP_TEST_1); with `renewed_on`, order AP_TEST_2 takes over at the SAME level.
+    `by_type` = {zone_type: (level, since)} gives a different level per type (several sites)."""
     def level_fn(code, ztype, day):
+        lvl, start = (by_type or {}).get(ztype, (level, since))
         base = {"zone_code": code, "zone_type": ztype, "source": "test"}
-        if level == "aucune" or day.isoformat() < since:
+        if lvl == "aucune" or day.isoformat() < start:
             return {**base, "level": "aucune", "order": None, "data_date": None}
-        order = {"numero": "AP_TEST_1", "date_debut": since, "date_fin": None, "pdf": "https://example.org/1.pdf",
-                 "arrete_id": "1"}
-        return {**base, "level": level, "order": order, "data_date": since}
+        n, d0 = ("2", renewed_on) if renewed_on and day.isoformat() >= renewed_on else ("1", start)
+        order = {"numero": f"AP_TEST_{n}", "date_debut": d0, "date_fin": None, "pdf": f"https://example.org/{n}.pdf",
+                 "arrete_id": n}
+        return {**base, "level": lvl, "order": order, "data_date": d0}
     return level_fn
 
 
@@ -58,8 +64,8 @@ RISK = {7: {"vigilance": 0.5, "alerte": 0.1, "alerte_renforcee": 0.02, "crise": 
         21: {"vigilance": 0.98, "alerte": 0.9, "alerte_renforcee": 0.7, "crise": None}}
 
 
-def run(profile="golf-clain", h=0, level="aucune", fc=CALM, available=True, today=TODAY):
-    return S.situation(profile, today, h, zones_fn=zones_fn, level_fn=level_fn_for(level),
+def run(profile="golf-clain", h=0, level="aucune", fc=CALM, available=True, today=TODAY, **kw):
+    return S.situation(profile, today, h, zones_fn=zones_fn, level_fn=level_fn_for(level, **kw),
                        forecast_fn=forecast_fn_for(fc, available), uncertainty_fn=lambda: UNC)
 
 
@@ -72,34 +78,38 @@ def test_calm_case_says_nothing_to_report():
     assert r2["sentence"] == "Rien à signaler sur vos deux sites pour les 7 prochains jours."
 
 
-def test_coming_restriction_has_probability_and_horizon():
+def test_coming_restriction_is_the_most_likely_level_with_its_probability():
+    # RISK at 14 days: P(>=) vig .98, alerte .72, AR .35 -> exactly: aucune .02, vig .26, alerte .37, AR .35
     r = run(h=14, fc=RISK)
     assert r["sentence_kind"] == "forecast_risk"
-    s = r["sentence"]
-    assert s.startswith("Alerte probable sur votre forage d'ici 2 semaines (7 chances sur 10)")
-    assert "alerte renforcée possible (4 chances sur 10)" in s  # 30-60 % -> "possible"
-    assert "vigilance" not in s.lower()  # a level below the worst probable one is not repeated
+    assert r["sentence"] == "Alerte la plus probable sur votre forage d'ici 2 semaines (37 %)."
+    site = r["sites"][0]
+    # one reading on the screen: the sentence says what the site badge (at_moment) says
+    assert site["at_moment"]["level"] == "alerte" and S.pct(site["at_moment"]["probability"]) == "37 %"
+    # the chance of reaching AT LEAST a level is only in the grey line, worded as such
+    assert "au moins" not in r["sentence"] and "chances" not in r["sentence"]
+    assert "au moins vigilance : plus de 9 chances sur 10" in r["detail"]
+    assert "au moins alerte : 7 chances sur 10" in r["detail"]
+    assert "niveau le plus probable : alerte (37 %)" in r["detail"]
     assert "fourchette à 80 % : vigilance → alerte renforcée" in r["detail"]
     assert "13/05/2022" in r["detail"]  # the date the sentence is about
-    # h = 7: P(alerte) = 10 % < 30 %: not in the sentence; vigilance 50 % is only "possible"
+    # h = 7: most likely "aucune" (50 %) -> nothing to report, the 50 % vigilance stays in the grey line
     r7 = run(h=7, fc=RISK)
-    assert r7["sentence"] == "Vigilance possible sur votre forage d'ici 7 jours (5 chances sur 10)."
-    # h = 0 looks at the next 21 days
+    assert r7["sentence"] == "Rien à signaler sur votre forage pour les 7 prochains jours."
+    assert "au moins vigilance : 5 chances sur 10" in r7["detail"]
+    # h = 0 reads the 21-day horizon: exactly AR = .7 - 0 = 70 %
     r0 = run(h=0, fc=RISK)
-    assert "d'ici 3 semaines" in r0["sentence"] and "Alerte renforcée probable" in r0["sentence"]
+    assert r0["sentence"] == "Alerte renforcée la plus probable sur votre forage d'ici 3 semaines (70 %)."
 
 
 def test_restriction_in_force_comes_first_and_stays_apart():
     r = run(h=21, level="alerte", fc=RISK)
     assert r["sentence_kind"] == "in_force"
-    s = r["sentence"]
-    assert s.startswith("Alerte en vigueur sur votre forage depuis le 20 avr.")
-    assert " ; alerte renforcée probable d'ici 3 semaines (7 chances sur 10)" in s
-    # the forecast only counts levels worse than the one in force
-    assert "alerte probable" not in s
+    assert r["sentence"] == ("Alerte en vigueur sur votre forage depuis le 20 avr. ; alerte renforcée la plus "
+                             "probable d'ici 3 semaines (70 %).")
     site = r["sites"][0]
     inf, fc = site["in_force_today"], site["forecast"]
-    assert inf["level"] == "alerte" and inf["order"]["numero"] == "AP_TEST_1"
+    assert inf["level"] == "alerte" and inf["order"]["numero"] == "AP_TEST_1" and inf["since"] == "2022-04-20"
     assert inf["order"]["article"] is None and "PDF" in inf["order"]["article_note"]  # never an invented article
     assert "probability" not in inf and "horizons" not in inf
     assert "order" not in fc and "level" not in fc  # forecast fields only per horizon, never the order
@@ -107,20 +117,54 @@ def test_restriction_in_force_comes_first_and_stays_apart():
     assert "arrêté AP_TEST_1 du 20/04/2022" in r["detail"]
 
 
+def test_order_renewed_at_same_level_keeps_the_start_of_the_run():
+    # alerte since 20 April under AP_TEST_1, renewed at the same level by AP_TEST_2 on 26 April
+    r = run(h=0, level="alerte", fc=CALM, renewed_on="2022-04-26")
+    inf = r["sites"][0]["in_force_today"]
+    assert inf["order"]["numero"] == "AP_TEST_2" and inf["order"]["date_debut"] == "2022-04-26"
+    assert inf["since"] == "2022-04-20" and inf["since_open"] is False
+    assert "depuis le 20 avr." in r["sentence"] and "26 avr." not in r["sentence"]
+    assert "arrêté AP_TEST_2 du 26/04/2022" in r["detail"]  # the order's own date stays the order's
+    # a run that reaches 1 January 2022 (first day loaded) is said open-ended, never a made-up start
+    r2 = run(h=0, level="crise", since="2022-01-01", fc=CALM, today=date(2022, 1, 20))
+    assert "depuis au moins le 1er janv." in r2["sentence"]
+
+
 def test_in_force_without_worse_forecast():
     r = run(h=7, level="alerte_renforcee", fc=RISK)
     assert r["sentence"] == ("Alerte renforcée en vigueur sur votre forage depuis le 20 avr. ; pas d'aggravation "
-                             "probable d'ici 7 jours.")
+                             "attendue d'ici 7 jours.")
+
+
+def test_two_sites_long_sentence_is_capped():
+    # farm: Les Grands Champs (forage, SOU) alerte since 20 April, Le Pré de la Vonne (rivière, SUP) AR since 26 April
+    r = S.situation("ferme-vonne", TODAY, 0, zones_fn=zones_fn,
+                    level_fn=level_fn_for(by_type={"SOU": ("alerte", "2022-04-20"),
+                                                   "SUP": ("alerte_renforcee", "2022-04-26")}),
+                    forecast_fn=forecast_fn_for(RISK), uncertainty_fn=lambda: UNC)
+    assert r["sentence"] == ("Alerte renforcée en vigueur sur Le Pré de la Vonne, la plus probable aussi sur Les Grands "
+                             "Champs d'ici 3 semaines (70 %).")
+    assert r["sentence_words"] <= S.MAX_WORDS
+    # what left the sentence is in the grey line, each level with its own start
+    assert "alerte en vigueur sur Les Grands Champs depuis le 20 avr." in r["detail"]
+    assert "alerte renforcée en vigueur sur Le Pré de la Vonne depuis le 26 avr." in r["detail"]
 
 
 def test_past_day_is_in_force_only():
     r = run(h=-12, level="alerte", fc=RISK)  # 17 April: before the order of 20 April
-    assert r["sentence"] == "Le 17 avr. (il y a 12 jours), aucune restriction n'était en vigueur sur votre forage."
+    assert r["sentence"] == "Le 17 avr., aucune restriction n'était en vigueur sur votre forage."
     assert r["moment"]["kind"] == "past" and "probable" not in r["sentence"]
     r2 = run(h=-5, level="alerte", fc=RISK)
-    assert r2["sentence"] == "Le 24 avr. (il y a 5 jours), alerte en vigueur sur votre forage."
+    assert r2["sentence"] == "Le 24 avr., alerte en vigueur sur votre forage."
     assert [x["level"] for x in r2["ribbon"]["golf-forage"]][-1] == "alerte"
     assert len(r2["ribbon"]["golf-forage"]) == 15
+    # several sites: same naming rule as today (every level in force, worst first)
+    r3 = S.situation("ferme-vonne", TODAY, -1, zones_fn=zones_fn,
+                     level_fn=level_fn_for(by_type={"SOU": ("alerte", "2022-04-20"),
+                                                    "SUP": ("alerte_renforcee", "2022-04-26")}),
+                     forecast_fn=forecast_fn_for(RISK), uncertainty_fn=lambda: UNC)
+    assert r3["sentence"] == ("Le 28 avr., alerte renforcée en vigueur sur Le Pré de la Vonne et alerte "
+                              "sur Les Grands Champs.")
 
 
 def test_missing_forecast_is_said_never_filled():
@@ -149,6 +193,7 @@ def test_bad_inputs():
 
 def test_chances_words():
     assert S.chances(0.7) == "7 chances sur 10"
+    assert S.pct(0.725) == "73 %"  # half up, as the web app rounds
     assert S.chances(0.98) == "plus de 9 chances sur 10"
     assert S.chances(0.02) == "moins d'1 chance sur 10"
     assert S.level_range({"vigilance": 0.98, "alerte": 0.5, "alerte_renforcee": 0.05, "crise": None}) == \
@@ -164,7 +209,16 @@ def test_real_golf_and_farm():
     golf = S.situation("golf-clain", TODAY, 0)
     assert golf["sites"][0]["zone_code"] == "75_86_0031"
     assert golf["sites"][0]["in_force_today"]["level"] == "aucune"
-    assert "probable" in golf["sentence"] and "chances sur 10" in golf["sentence"]
+    assert golf["sentence"] == "Alerte la plus probable sur votre forage d'ici 3 semaines (73 %)."
+    g14 = S.situation("golf-clain", TODAY, 14)
+    assert g14["sentence"] == "Alerte la plus probable sur votre forage d'ici 2 semaines (51 %)."
+    assert g14["sites"][0]["at_moment"]["level"] == "alerte"
     farm = S.situation("ferme-vonne", date(2022, 5, 31), 0)
     assert farm["sentence_kind"] == "in_force" and farm["sentence"].startswith("Alerte renforcée en vigueur")
+    assert farm["sentence_words"] <= S.MAX_WORDS
     assert "CLAIN_AP_2022_DDT_SEB_406" in farm["detail"]
+    # Les Grands Champs (75_86_0012 SOU): alerte under order 379 from 20 May, renewed by order 406 on 26 May
+    p1 = next(s for s in farm["sites"] if s["parcel_id"] == "vonne-p1")["in_force_today"]
+    assert p1["order"]["date_debut"] == "2022-05-26" and p1["since"] == "2022-05-20"
+    golf_jun = S.situation("golf-clain", date(2022, 6, 20), 0)  # alerte since 20 May (orders 379, 406, 414)
+    assert "depuis le 20 mai" in golf_jun["sentence"]

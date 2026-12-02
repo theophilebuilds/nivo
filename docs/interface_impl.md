@@ -40,7 +40,7 @@ WhatsApp link or screenshots: `/map?profil=golf-clain&aujourdhui=2022-04-29&h=14
 4. **Zone detail** (click a zone or a site; Esc or ✕ closes; `web/components/zone-detail.tsx`): title, code, which of my
    sites are in it; "En vigueur aujourd'hui" (solid black border: level per type, order number linked to its PDF,
    dates, "article : non fourni par VigiEau, à lire dans le PDF"); "Prévision Nivo (pas un arrêté)" (grey: +7/+14/+21,
-   most likely level and its probability, 80 % range, P(>= alerte), P(crise) or "pas de seuil de crise"); the reference
+   most likely level and its probability, 80 % range, "pas de seuil de crise" when none); the reference
    station curve (`web/components/station-chart.tsx`: 60 days measured, 90 % and 50 % forecast bands, median, the
    framework-order thresholds that apply on the chosen date as dashed lines, with cadre, article and page); "À +21 j, si
    le niveau le plus probable (…) s'applique, pour <site> (<use>)": the measure and its articles from `/allocation`;
@@ -57,24 +57,34 @@ ribbon, the sites with their badges; the zone detail opens full screen. No horiz
 
 ## The sentence (`src/assistant/situation.py`)
 
-Template in code, never the language model (same rules as the proposal):
+Template in code, never the language model. One reading of the forecast on the whole main screen (decision of the
+main session, round 2; the person may override): **the most likely level at the horizon and its probability**, the
+reading the map fill, the site badges, the "Ma zone" ribbon, the zone detail, `/allocation` and `/feed` already use.
 
-- in force first: "Alerte renforcée en vigueur sur Le Pré de la Vonne et alerte sur Les Grands Champs depuis le 26 mai ;
-  …"; the order number, its date and the article note go in the grey line (VigiEau does not store the article; it is
-  never invented);
-- then the forecast at the horizon (h = 0 → 21 days): per site, only levels worse than the one in force; "probable" if
-  P(>= level within h days) ≥ 60 %, "possible" if 30-60 %, nothing below; probability in words ("8 chances sur 10",
-  "plus de 9 chances sur 10" since the model clips at 98 %); a worse "possible" level is appended to a "probable" one;
-- nothing: "Rien à signaler sur votre forage pour les 3 prochaines semaines."; in force and nothing worse: "… ; pas
-  d'aggravation probable d'ici 3 semaines."; missing forecast: "Prévision indisponible pour votre forage." with the
-  reason in the grey line;
-- past day: "Le 23 avr. (il y a 6 jours), aucune restriction n'était en vigueur sur vos deux sites." (in force only);
+- in force first: "Alerte en vigueur sur votre forage depuis le 20 mai ; …". **"Depuis"** is the first day of the
+  unbroken run at that level for the site's zone and water type (an order renewed at the same level does not move it;
+  a run reaching 1 January 2022, the first day loaded, is said "depuis au moins le 1er janv."). The order in force, its
+  own date and the article note are in the grey line (VigiEau does not store the article; it is never invented);
+- then the forecast at the horizon (h = 0 → 21 days), said only when the most likely level is worse than the level in
+  force on the site: "Alerte la plus probable sur votre forage d'ici 2 semaines (51 %)". The percentage is rounded
+  half up, as the web app rounds, so the sentence and the badges show the same number;
+- the chance of reaching **at least** a level appears only in the grey line, worded as such ("probabilité d'atteindre
+  au moins vigilance : plus de 9 chances sur 10, au moins alerte : 5 chances sur 10, …"), with the most likely level
+  and the 80 % range (from the level reached with P ≥ 0.9 to the level reached with P ≥ 0.1);
+- nothing worse than today most likely: "Rien à signaler sur votre forage pour les 3 prochaines semaines." or, with a
+  restriction in force, "… ; pas d'aggravation attendue d'ici 3 semaines."; missing forecast: "Prévision indisponible
+  pour votre forage." with the reason in the grey line;
+- past day: "Le 23 avr., aucune restriction n'était en vigueur sur vos deux sites." (in force only; the line above the
+  sentence says how many days ago). Same naming rule as today: every level in force, worst first;
+- length: at most about 20 words (`MAX_WORDS` = 22). When longer, first the "depuis" date, then the less severe levels in
+  force move to the grey line (each with its own start date); when the forecast for the other sites is the level
+  already in force on the worst one, the sentence merges them: "Alerte renforcée en vigueur sur Le Pré de la Vonne, la
+  plus probable aussi sur Les Grands Champs d'ici 3 semaines (72 %)." (`sentence_words` in the response);
 - a single-site profile says "votre forage" / "votre pompage en rivière" (from the site's water source); several sites
   are named.
-- 80 % range of levels: from the level reached with P ≥ 0.9 to the level reached with P ≥ 0.1 (same rule in
-  `web/lib/levels.ts levelRange` for the zone detail).
 
-Tests: `tests/test_situation.py` (fakes, no data needed; one real-data test runs with `NIVO_DATA_DIR=demo_data`).
+Tests: `tests/test_situation.py` (fakes, no data needed, including an order renewed at the same level and the length
+cap; one real-data test runs with `NIVO_DATA_DIR=demo_data`).
 
 ## API contracts (new, `api/main.py`)
 
@@ -86,16 +96,19 @@ zones: [{code, type: "SUP"|"SOU", name}], zone_note}]}]}`. `use` maps the profil
 `GET /situation?profile_id=golf-clain&today=2022-04-29&h=14` (defaults: first profile, 2022-04-29, h = 0; h in −14..0
 or 7/14/21, else 400; today outside 2022 → 400; unknown profile → 404) →
 `{sample: false, profile_id, profile_name, fictitious, fictitious_note, today, h, moment {kind: past|today|forecast,
-date, horizon_days, label}, sentence, sentence_kind (calm|forecast_risk|in_force|missing|past), detail (grey line),
+date, horizon_days, label}, sentence, sentence_kind (calm|forecast_risk|in_force|missing|past), sentence_words, detail (grey line),
 uncertainty, data_dates {orders, measurements {zone: date}}, sites: [{parcel_id, name, short_name, water_source,
 source_label, zone_code, zone_type, zone_name, in_force_today {date, level, label, order {numero, date_debut, date_fin,
-pdf, article: null, article_note} | null, since, source}, forecast {available, issued_on, horizons: [{horizon_days,
+pdf, article: null, article_note} | null, since (first day of the unbroken run at that level), since_open, since_rule,
+source}, forecast {available, issued_on, horizons: [{horizon_days,
 available, date, level, label, probability, p_ge, range_80 {from, to, text}}], data_date, reason, scope, source},
 at_moment {kind: in_force|forecast, date, level, label, probability, ...}}], ribbon {parcel_id: [{offset, date, level}]
 (−14..0)}, notes, rule, source}`. In force and forecast are separate objects; nothing in `in_force_today` carries a
 probability, nothing in `forecast` carries an order.
 
-Dev CORS: any `http://localhost:<port>` / `http://127.0.0.1:<port>` is allowed (several dev servers side by side).
+Dev CORS: with `NIVO_DEV_CORS=1` (off by default; in `.env.example` with an empty value) the API also allows any
+`http://localhost:<port>` / `http://127.0.0.1:<port>` (several dev servers side by side). Production keeps
+localhost:3000 and `*.vercel.app` only.
 
 ## Left out, and why
 
@@ -110,10 +123,6 @@ Dev CORS: any `http://localhost:<port>` / `http://127.0.0.1:<port>` is allowed (
 - **"▶ rejouer" button**, bottom tabs on the phone (the top nav fits at 375 px instead), Benchmark results on the page
   (still produced by `eval/run.py` in `docs/eval_results.md`).
 - **Basemap**: Esri World Light Gray Canvas (no key); CARTO light tiles now ask for a key.
-- The badge on a site at +h shows the *most likely* level and its probability (as `/zones`, `/feed` and `/allocation`
-  do), while the sentence reads P(>= level within h days). They can differ: at +14 days for the golf on 29 April the
-  badge says "Alerte · 51 %" and the sentence "vigilance probable (plus de 9 chances sur 10), alerte possible (5 chances
-  sur 10)". Both are the same forecast read two ways.
 
 ## For the Assistant page (other builder)
 

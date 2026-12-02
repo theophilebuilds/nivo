@@ -154,8 +154,8 @@ export default function ZoneMap({
           >
             <Tooltip
               permanent
-              direction={sites.length > 1 ? (i % 2 ? "bottom" : "top") : "right"}
-              offset={sites.length > 1 ? [0, i % 2 ? 8 : -8] : [8, 0]}
+              direction={i % 2 ? "bottom" : "top"}
+              offset={[0, i % 2 ? 8 : -8]}
               className="site-label"
             >
               {s.short_name}

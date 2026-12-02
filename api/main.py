@@ -12,6 +12,7 @@ All follow the answer format from CLAUDE.md:
 """
 
 import json
+import os
 from datetime import date, timedelta
 from typing import Literal
 
@@ -29,11 +30,16 @@ from src.forecast import thresholds as T
 app = FastAPI(title="Nivo API", version="0.0.1")
 app.include_router(whatsapp_router)
 
+# Vercel production and preview deployments. NIVO_DEV_CORS=1 (dev only, off by default) also allows any local port,
+# for several dev servers side by side (e.g. a worktree's web app on :3100).
+_CORS_REGEX = r"https://([a-z0-9-]+\.)*vercel\.app"
+if os.getenv("NIVO_DEV_CORS") == "1":
+    _CORS_REGEX += r"|http://(localhost|127\.0\.0\.1):\d+"
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
-    # Vercel production and preview deployments; any local port in dev (several dev servers can run side by side)
-    allow_origin_regex=r"https://([a-z0-9-]+\.)*vercel\.app|http://(localhost|127\.0\.0\.1):\d+",
+    allow_origin_regex=_CORS_REGEX,
     allow_methods=["*"],
     allow_headers=["*"],
 )

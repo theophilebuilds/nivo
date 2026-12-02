@@ -6,16 +6,22 @@ For one demo profile (FICTITIOUS), a demo "today" (2022) and a moment `h` chosen
 - h = 7, 14 or 21: the forecast made on `today`, P(zone >= level within h days) (src/forecast, read, never computed).
 
 Rules (docs/interface.md, "The top sentence"; docs/interface_impl.md):
-1. One sentence about the business's sites, never about zone codes.
-2. In force first: a restriction in force today on a site opens the sentence (level, sites, since when); the order
-   number, its date and the article note go in the grey line (VigiEau does not store the article: never invented).
-3. A forecast is always marked as one: "probable" if P >= 60 %, "possible" if 30-60 %, not in the sentence below 30 %,
-   with its probability in words ("7 chances sur 10"). Only levels worse than the one in force on the site count.
+1. One sentence about the business's sites, never about zone codes; about 20 words at most (MAX_WORDS): when longer,
+   the "since" date, then the less severe levels in force, move to the grey line.
+2. In force first: a restriction in force today opens the sentence (level, sites, since when). "Since" is the first day
+   of the unbroken run at that level for the site's zone and type (an order renewed at the same level does not move
+   it). The order number, its date and the article note go in the grey line (VigiEau does not store the article).
+3. ONE reading of the forecast on the whole main screen (map fill, badges, ribbon, zone detail, /allocation, /feed):
+   the MOST LIKELY level at the horizon and its probability ("Alerte la plus probable sur votre forage d'ici 2 semaines
+   (51 %)"). Only a level worse than the one in force on the site is said. The chance of reaching AT LEAST a level is
+   only in the grey line, worded as such ("au moins vigilance : plus de 9 chances sur 10").
 4. Nothing to say: say it plainly ("Rien à signaler ..."). Missing forecast: say it and why.
-5. The grey line gives the date the sentence is about, the 80 % range of levels, what is in force today and the date of
-   each source. The uncertainty of the model (too confident in 2022) is always returned.
+5. The grey line gives the date the sentence is about, the most likely level, the chances of reaching at least each
+   level, the 80 % range, what is in force today (order, date) and the date of each source. The uncertainty of the
+   model (too confident in 2022) is always returned.
 """
 
+import math
 from datetime import date, timedelta
 
 from src.assistant import context as C
@@ -24,7 +30,8 @@ from src.forecast import thresholds as T
 PAST_DAYS = 14
 HORIZONS = C.HORIZONS  # 7, 14, 21: the only horizons the forecast computes
 HEADLINE = C.HEADLINE_HORIZON  # 21
-PROBABLE, POSSIBLE = 0.6, 0.3
+MAX_WORDS = 22
+FIRST_DAY = date(2022, 1, 1)  # orders before 2022 are not loaded: a run cannot be traced further back
 RANGE_LO, RANGE_HI = 0.9, 0.1  # 80 % range of levels: from the level reached with P >= 0.9 to the one with P >= 0.1
 
 # Profile kind -> water use of the rules table (src/assistant/allocation.py uses), for the zone detail.
@@ -36,9 +43,10 @@ LEVEL_SHORT = {"aucune": "aucune", "vigilance": "vigilance", "alerte": "alerte",
 MONTHS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."]
 ARTICLE_NOTE = ("article de l'arrêté de restriction non fourni par VigiEau : à lire dans le PDF de l'arrêté")
 FICTITIOUS_NOTE = "Profil de démonstration fictif (entreprise et sites inventés)."
-RULE = ("Phrase écrite par un modèle de texte fixe (code), jamais par le modèle de langage : en vigueur d'abord, "
-        "puis la prévision, « probable » si P ≥ 60 %, « possible » si 30-60 %, rien en dessous ; seuls les niveaux "
-        "plus sévères que celui en vigueur sur le site comptent.")
+RULE = ("Phrase écrite par un modèle de texte fixe (code), jamais par le modèle de langage : en vigueur d'abord "
+        "(depuis le premier jour au même niveau), puis le niveau le plus probable à l'échéance et sa probabilité, "
+        "s'il est plus sévère que celui en vigueur ; la probabilité d'atteindre au moins un niveau est dans la ligne "
+        "grise.")
 
 
 # ---------- small French formatting helpers ----------
@@ -72,7 +80,8 @@ def chances(p):
 
 
 def pct(p):
-    return "n.d." if p is None else f"{round(p * 100)} %"
+    """Percent rounded half up, as the web app shows it (JavaScript Math.round), so the sentence and badges agree."""
+    return "n.d." if p is None else f"{math.floor(p * 100 + 0.5)} %"
 
 
 def within(h):
@@ -152,10 +161,26 @@ def _order(o):
             "article": None, "article_note": ARTICLE_NOTE}
 
 
+def run_start(zone, day, level, level_fn):
+    """First day of the unbroken run at `level` ending on `day` for the zone and type (orders renewed at the same
+    level do not break it). (date, open_start): open_start is True when the run reaches 1 January 2022, the first
+    day the orders are loaded, so it may have started earlier."""
+    d = day
+    while d > FIRST_DAY and level_fn(zone["code"], zone["type"], d - timedelta(days=1))["level"] == level:
+        d -= timedelta(days=1)
+    return d, d == FIRST_DAY
+
+
 def _in_force(zone, day, level_fn):
     r = level_fn(zone["code"], zone["type"], day)
+    since, open_start = (None, False)
+    if r["order"]:
+        start, open_start = run_start(zone, day, r["level"], level_fn)
+        since = start.isoformat()
     return {"date": day.isoformat(), "level": r["level"], "label": label(r["level"]), "order": _order(r["order"]),
-            "since": r["order"]["date_debut"] if r["order"] else None, "source": r["source"]}
+            "since": since, "since_open": open_start,
+            "since_rule": "premier jour sans interruption à ce niveau (zone et type d'eau), arrêtés renouvelés compris",
+            "source": r["source"]}
 
 
 def _horizons(fc):
@@ -221,37 +246,9 @@ def ribbon(site, zone, today, level_fn):
 
 # ---------- the sentence ----------
 
-def _events(states, H):
-    """Forecast events at horizon H: per site, the worst level above the one in force with P >= 30 %."""
-    probable, possible = [], []
-    for s in states:
-        x = next((x for x in s["forecast"]["horizons"] if x["horizon_days"] == H and x["available"]), None)
-        if x is None:
-            continue
-        floor = T.LEVEL_RANK[s["in_force_today"]["level"]]
-        best_prob = best_poss = None
-        for lvl in T.LEVELS:
-            p = x["p_ge"].get(lvl)
-            if p is None or T.LEVEL_RANK[lvl] <= floor:
-                continue
-            if p >= PROBABLE:
-                best_prob = (lvl, p)
-            elif p >= POSSIBLE:
-                best_poss = (lvl, p)
-        if best_prob:
-            probable.append({"site": s, "level": best_prob[0], "p": best_prob[1], "range": x["range_80"]})
-        if best_poss and (not best_prob or T.LEVEL_RANK[best_poss[0]] > T.LEVEL_RANK[best_prob[0]]):
-            possible.append({"site": s, "level": best_poss[0], "p": best_poss[1], "range": x["range_80"]})
-    return probable, possible
-
-
-def _worst_group(events):
-    """The most severe event (then the most probable), and every site sharing its level and its words."""
-    if not events:
-        return None
-    top = max(events, key=lambda e: (T.LEVEL_RANK[e["level"]], e["p"]))
-    same = [e for e in events if e["level"] == top["level"] and chances(e["p"]) == chances(top["p"])]
-    return {"level": top["level"], "p": top["p"], "range": top["range"], "sites": [e["site"] for e in same]}
+def _since_text(state):
+    inf = state["in_force_today"]
+    return f"depuis au moins le {fr_short(inf['since'])}" if inf.get("since_open") else f"depuis le {fr_short(inf['since'])}"
 
 
 def _names(states, n):
@@ -259,85 +256,133 @@ def _names(states, n):
         "vos deux sites" if n == 2 else f"vos {n} sites")
 
 
+def _groups(states, key):
+    """[(level, [states])] worst level first, for the sites whose level (by `key`) is not 'aucune'."""
+    hit = [s for s in states if key(s) != "aucune"]
+    levels = sorted({key(s) for s in hit}, key=lambda l: -T.LEVEL_RANK[l])
+    return [(l, [s for s in hit if key(s) == l]) for l in levels]
+
+
+def _in_force_clause(groups, n_sites, since=None):
+    """'Alerte renforcée en vigueur sur A et alerte sur B[ depuis le X]': same naming rule for today and past days."""
+    (l0, g0), rest = groups[0], groups[1:]
+    c = f"{label(l0)} en vigueur sur {_names(g0, n_sites)}"
+    for l, g in rest:
+        c += f" et {label(l)} sur {_names(g, n_sites)}"
+    return c + (f" {since}" if since else "")
+
+
+def _forecast_event(states, H):
+    """The forecast part at horizon H, in the one reading of the screen: per site, the MOST LIKELY level at H and its
+    probability, kept only when worse than the level in force on that site. Returns the worst one (then the most
+    probable) with every site sharing its level and percentage, or None."""
+    events = []
+    for s in states:
+        x = next((x for x in s["forecast"]["horizons"] if x["horizon_days"] == H and x["available"]), None)
+        if x is None or T.LEVEL_RANK[x["level"]] <= T.LEVEL_RANK[s["in_force_today"]["level"]]:
+            continue
+        events.append({"site": s, "level": x["level"], "p": x["probability"], "row": x})
+    if not events:
+        return None
+    top = max(events, key=lambda e: (T.LEVEL_RANK[e["level"]], e["p"]))
+    same = [e for e in events if e["level"] == top["level"] and pct(e["p"]) == pct(top["p"])]
+    return {"level": top["level"], "p": top["p"], "row": top["row"], "sites": [e["site"] for e in same]}
+
+
+def words(sentence):
+    return len([w for w in sentence.replace("(", " ").replace(")", " ").split() if w not in {";", ",", "%", "."}])
+
+
 def build_sentence(states, today, h, n_sites):
-    """(sentence, kind, focus) for the moment h. `focus` = the sites and forecast the grey line talks about."""
+    """(sentence, kind, focus, moved): `focus` = the forecast event the grey line details; `moved` = parts taken out
+    of the sentence to keep it short, shown in the grey line instead."""
     if h < 0:
         day = today + timedelta(days=h)
-        hit = [s for s in states if s["at_moment"]["level"] != "aucune"]
-        when = f"Le {fr_short(day)} (il y a {-h} jour{'s' if -h > 1 else ''})"
-        if not hit:
-            return (f"{when}, aucune restriction n'était en vigueur sur {_names(states, n_sites)}.", "past", None)
-        worst = max(hit, key=lambda s: T.LEVEL_RANK[s["at_moment"]["level"]])["at_moment"]["level"]
-        grp = [s for s in hit if s["at_moment"]["level"] == worst]
-        return (f"{when}, {label(worst)} en vigueur sur {_names(grp, n_sites)}.", "past", None)
+        when = f"Le {fr_short(day)}"  # the label above the sentence says how many days ago
+        groups = _groups(states, lambda s: s["at_moment"]["level"])
+        if not groups:
+            return f"{when}, aucune restriction n'était en vigueur sur {_names(states, n_sites)}.", "past", None, []
+        full = f"{when}, {_in_force_clause(groups, n_sites)}."
+        if words(full) <= MAX_WORDS or len(groups) == 1:
+            return full, "past", None, []
+        moved = [f"aussi en vigueur le {fr_short(day)} : {label(l)} sur {_names(g, n_sites)}" for l, g in groups[1:]]
+        return f"{when}, {_in_force_clause(groups[:1], n_sites)}.", "past", None, moved
 
     H = HEADLINE if h == 0 else h
-    parts, kind = [], "calm"
-    in_force = [s for s in states if s["in_force_today"]["level"] != "aucune"]
-    if in_force:
-        kind = "in_force"
-        levels = sorted({s["in_force_today"]["level"] for s in in_force}, key=lambda l: -T.LEVEL_RANK[l])
-        groups = [[s for s in in_force if s["in_force_today"]["level"] == l] for l in levels]
-        since = {s["in_force_today"]["since"] for s in in_force}
-        clause = cap(label(levels[0])) + " en vigueur sur " + _names(groups[0], n_sites)
-        for l, g in zip(levels[1:], groups[1:]):
-            clause += f" et {label(l)} sur {_names(g, n_sites)}"
-        if len(since) == 1:
-            clause += f" depuis le {fr_short(since.pop())}"
-        parts.append(clause)
-
-    probable, possible = _events(states, H)
-    top, poss = _worst_group(probable), _worst_group(possible)
-    if poss and top and T.LEVEL_RANK[poss["level"]] <= T.LEVEL_RANK[top["level"]]:
-        poss = None
-    focus = top or poss
-    if top:
-        kind = kind if kind == "in_force" else "forecast_risk"
-        who = "" if (in_force and len(top["sites"]) == n_sites and n_sites == 1) else f" sur {_names(top['sites'], n_sites)}"
-        c = f"{label(top['level'])} probable{who} {within(H)} ({chances(top['p'])})"
-        if poss:
-            c += f", {label(poss['level'])} possible ({chances(poss['p'])})"
-        parts.append(c)
-    elif poss:
-        kind = kind if kind == "in_force" else "forecast_risk"
-        who = "" if (in_force and n_sites == 1) else f" sur {_names(poss['sites'], n_sites)}"
-        parts.append(f"{label(poss['level'])} possible{who} {within(H)} ({chances(poss['p'])})")
-
+    groups = _groups(states, lambda s: s["in_force_today"]["level"])
+    ev = _forecast_event(states, H)
     missing = [s for s in states if not s["forecast"]["available"]]
     with_fc = [s for s in states if s["forecast"]["available"]]
-    if in_force and not focus and with_fc:
-        parts.append(f"pas d'aggravation probable {within(H)}")
-    if missing:
-        parts.append(f"prévision indisponible pour {_names(missing, n_sites)}")
-        if not in_force and not focus:
-            kind = "missing"
 
-    if not parts or (not in_force and not focus and not missing):
-        return (f"Rien à signaler sur {_names(states, n_sites)} pour {period_words(H)}.", "calm",
-                {"sites": with_fc, "range": None})
-    s = " ; ".join(parts)
-    return cap(s) + ".", kind, focus
+    def tail(merge_with=None):
+        out = []
+        if ev:
+            who = _names(ev["sites"], n_sites)
+            if merge_with is not None:
+                out.append(f", la plus probable aussi sur {who} {within(H)} ({pct(ev['p'])})")
+            elif groups and n_sites == 1:
+                out.append(f" ; {label(ev['level'])} la plus probable {within(H)} ({pct(ev['p'])})")
+            else:
+                out.append(f"{' ; ' if groups else ''}{label(ev['level'])} la plus probable sur {who} {within(H)} "
+                           f"({pct(ev['p'])})")
+        elif groups and with_fc:
+            out.append(f" ; pas d'aggravation attendue {within(H)}")
+        if missing:
+            out.append(f"{' ; ' if (groups or ev) else ''}prévision indisponible pour {_names(missing, n_sites)}")
+        return "".join(out)
+
+    if not groups:
+        if not ev and not missing:
+            return (f"Rien à signaler sur {_names(states, n_sites)} pour {period_words(H)}.", "calm", None, [])
+        return cap(tail()) + ".", ("forecast_risk" if ev else "missing"), ev, []
+
+    sinces = {(s["in_force_today"]["since"], s["in_force_today"].get("since_open")) for _, g in groups for s in g}
+    since = _since_text(groups[0][1][0]) if len(sinces) == 1 else None
+    moved = []
+    gs, sn = groups, since
+    # 1. everything; 2. without the since date; 3. only the worst level in force (the rest to the grey line)
+    candidates = [(groups, since), (groups, None), (groups[:1], None)]
+    for i, (gs, sn) in enumerate(candidates):
+        if len(gs) < len(groups) and ev and ev["level"] == gs[0][0]:
+            body = _in_force_clause(gs, n_sites) + tail(merge_with=True)  # "…, la plus probable aussi sur B …"
+        else:
+            body = _in_force_clause(gs, n_sites, sn) + tail()
+        sentence = cap(body) + "."
+        if words(sentence) <= MAX_WORDS or i == len(candidates) - 1:
+            break
+    if sn is None or len(gs) < len(groups):  # what the sentence left out, with each level's own start date
+        moved = [f"{label(l)} en vigueur sur {_names(g, n_sites)} {_since_text(g[0])}" for l, g in groups]
+    return sentence, "in_force", ev, moved
 
 
-def _grey_line(states, today, h, focus, data_dates):
+def _at_least_text(p_ge):
+    """'au moins vigilance : plus de 9 chances sur 10, au moins alerte : 5 chances sur 10, …' (levels with a threshold)."""
+    parts = [f"au moins {label(l)} : {chances(p_ge[l])}" for l in T.LEVELS if p_ge.get(l) is not None]
+    return ", ".join(parts)
+
+
+def _grey_line(states, today, h, focus, data_dates, moved):
     bits = []
     if h < 0:
         day = today + timedelta(days=h)
         bits.append(f"Arrêtés en vigueur le {fr_full(day)} (VigiEau)")
+        bits += moved
         bits.append(f"la couleur de la carte reste la prévision faite le {fr_full(today)}")
     else:
         H = HEADLINE if h == 0 else h
         target = today + timedelta(days=H)
-        bits.append(f"Prévision Nivo pour la période jusqu'au {fr_full(target)} (+{H} j), émise le {fr_full(today)}")
-        ref = (focus or {}).get("range") or next(
-            (x["range_80"] for s in states for x in s["forecast"]["horizons"] if x["horizon_days"] == H
-             and x["available"]), None)
-        if ref:
-            bits.append(f"fourchette à 80 % : {ref['text']}")
+        bits.append(f"Prévision Nivo d'ici le {fr_full(target)} (+{H} j), émise le {fr_full(today)}")
+        row = (focus or {}).get("row") or next(
+            (x for s in states for x in s["forecast"]["horizons"] if x["horizon_days"] == H and x["available"]), None)
+        if row:
+            bits.append(f"niveau le plus probable : {label(row['level'])} ({pct(row['probability'])})")
+            bits.append("probabilité d'atteindre " + _at_least_text(row["p_ge"]))
+            bits.append(f"fourchette à 80 % : {row['range_80']['text']}")
         inf = [s for s in states if s["in_force_today"]["level"] != "aucune"]
         if not inf:
             bits.append(f"aujourd'hui ({fr_full(today)}) : aucun arrêté sur vos sites")
         else:
+            bits += moved
             orders = {}
             for s in inf:
                 o = s["in_force_today"]["order"]
@@ -389,7 +434,7 @@ def situation(profile_id, today, h=0, *, zones_fn=None, level_fn=None, forecast_
         ribbons[site["parcel_id"]] = ribbon(site, zone, today, level_fn)
     if not states:
         raise LookupError(f"no site of {prof['profile_id']} is in a VigiEau 2022 alert zone of Vienne")
-    sentence, kind, focus = build_sentence(states, today, h, len(states))
+    sentence, kind, focus, moved = build_sentence(states, today, h, len(states))
     data_dates = {"orders": "VigiEau, arrêtés de restriction 2022 (état au " + today.isoformat() + ")",
                   "measurements": {s["zone_code"]: s["forecast"]["data_date"] for s in states}}
     if h < 0:
@@ -407,8 +452,8 @@ def situation(profile_id, today, h=0, *, zones_fn=None, level_fn=None, forecast_
         "sample": False, "profile_id": prof["profile_id"], "profile_name": prof["name"],
         "fictitious": True, "fictitious_note": FICTITIOUS_NOTE,
         "today": today.isoformat(), "h": h, "moment": moment,
-        "sentence": sentence, "sentence_kind": kind,
-        "detail": _grey_line(states, today, h, focus, data_dates),
+        "sentence": sentence, "sentence_kind": kind, "sentence_words": words(sentence),
+        "detail": _grey_line(states, today, h, focus, data_dates, moved),
         "uncertainty": ("Probabilités du modèle Nivo (plafonnées entre 2 % et 98 %), par zone. " + uncertainty_fn()),
         "data_dates": data_dates,
         "sites": states, "ribbon": ribbons, "notes": notes,

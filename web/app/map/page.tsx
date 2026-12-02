@@ -141,7 +141,7 @@ export default function MapPage() {
     <div className={`space-y-1 px-4 py-3 md:px-6 ${stale ? "opacity-60" : ""}`}>
       <p className="text-[11px] font-medium uppercase tracking-wide text-primary">
         {h < 0
-          ? `Passé · ${frShort(pastDay)} · arrêtés en vigueur ce jour-là`
+          ? `Passé · il y a ${-h} j · ${frShort(pastDay)} · arrêtés en vigueur ce jour-là`
           : h === 0
             ? `Aujourd'hui · ${frShort(today)} · prévision sur 3 semaines`
             : `Prévision à +${h} jours · ${frShort(addDays(today, h))}`}

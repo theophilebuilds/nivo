@@ -135,10 +135,9 @@ export function ZoneDetail({
               ))}
               {shownRow?.p_ge && (
                 <p className="text-[11px] leading-snug text-muted-foreground">
-                  Fourchette à 80 % le {frShort(addDays(today, shownH))} : {rangeText(levelRange(shownRow.p_ge))} · P(au moins
-                  alerte) {pct(shownRow.p_ge.alerte)}
-                  {shownRow.p_ge.crise !== null ? ` · P(crise) ${pct(shownRow.p_ge.crise)}` : " · pas de seuil de crise sur cette période"} ·
-                  calculé par notre modèle, jamais par le modèle de langage ; trop sûr de lui en 2022.
+                  Fourchette à 80 % le {frShort(addDays(today, shownH))} : {rangeText(levelRange(shownRow.p_ge))}
+                  {shownRow.p_ge.crise === null ? " · pas de seuil de crise sur cette période" : ""} · calculé par notre
+                  modèle, jamais par le modèle de langage ; trop sûr de lui en 2022.
                 </p>
               )}
             </div>
