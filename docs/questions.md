@@ -12,3 +12,10 @@ Each item: the question, the default I picked to keep going, and whether it need
    forecast with uncertainty) but no JSON schema. Default: every stub returns `in_force_today` {level, order{title, reference,
    article, url}, data_date} apart from `forecast` {level, horizon_days, probability, uncertainty}, plus `sample: true`. Change it in `api/main.py`.
 6. **Installed size.** `pymupdf` now pulls `onnxruntime` (~17 MB wheel) on Python 3.13. Not an added dependency, just FYI.
+
+## Models
+7. **No keys yet.** No `.env` exists and no key is in the environment, so `python -m src.check_models` skipped both calls
+   (see `docs/model_check.md`). Fill `.env` and re-run it.
+8. **Token prices.** CLAUDE.md gives no prices. Default: `eval/prices.json` with null values; cost is reported as "unknown"
+   until you fill it from the Nebius Token Factory and baseline price pages. I did not invent any price.
+9. **Which models?** Nebius model id and baseline (e.g. an OpenAI GPT model) are yours to pick.
