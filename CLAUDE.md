@@ -103,3 +103,5 @@ Not decided yet. For the setup only: create the four pages (Map, Feed, Assistant
   - `critic` (Opus): milestones only, after the tester. Is it what was asked? GOOD / NEEDS WORK; read-only. Loop limit: max 2 rounds, a fresh critic each round; no GOOD after round 2 = not approved, hand back to the person.
   - `context` (Sonnet): after a milestone is committed, checks CLAUDE.md / AGENTS.md; proposes a minimal diff. Loop limit: one proposal per milestone, applies only approved items when resumed.
 - Max 2 loops per agent before it reports back (builder: 2 attempts; critic: 2 rounds; tester and context: 1 run). The main session stops a setup step after 3 failures. An agent that is stuck reports instead of looping.
+
+@AGENTS.md
