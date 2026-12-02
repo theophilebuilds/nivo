@@ -369,6 +369,7 @@ class AskRequest(BaseModel):
     day: date | None = None
     model: Literal["nebius", "baseline"] = "nebius"
     conversation_id: str | None = None
+    lang: Literal["fr", "en"] = "fr"  # "en": the verified French answer is translated, same numbers checked by code
 
     @field_validator("question")
     @classmethod
@@ -392,8 +393,12 @@ def ask(req: AskRequest):
 
     try:
         try:
-            return advisor.advise(req.question, profile_id=req.profile_id, day=req.day,
-                                  conversation_id=req.conversation_id, model=req.model)
+            out = advisor.advise(req.question, profile_id=req.profile_id, day=req.day,
+                                 conversation_id=req.conversation_id, model=req.model)
+            if req.lang == "en":
+                from src.assistant.translate import to_english
+                out = to_english(out)
+            return out
         except advisor.ModelBusy as e:  # provider overloaded: no silent switch to another pipeline
             raise HTTPException(503, f"Le modèle ne répond pas pour le moment ({e}). Réessayez dans un instant.")
         except advisor.ModelUnavailable as e:

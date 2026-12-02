@@ -20,7 +20,7 @@ export function AskChat({ profileId, day }: { profileId: string; day: string | n
     setTurns((t) => [...t, { role: "user", text: question }]);
     setLoading(true);
     try {
-      const a = await postJSON("/ask", { question, profile_id: profileId, day, conversation_id: conv });
+      const a = await postJSON("/ask", { question, profile_id: profileId, day, conversation_id: conv, lang: "en" });
       setConv(a.conversation_id ?? null);
       setTurns((t) => [...t, { role: "nivo", text: a.answer ?? "No answer.", plan: a.plan ?? [] }]);
     } catch (e) {
