@@ -1,6 +1,8 @@
 # Département choice — comparison and recommendation
 
-**Status: proposal. The decision is yours** (CLAUDE.md scope: "one département: [TBD]").
+**Decided on 2026-12-02: Vienne (86).** Below is the comparison it was based on.
+
+~~Status: proposal. The decision is yours~~ (CLAUDE.md scope: "one département: [TBD]").
 
 Compared: Deux-Sèvres (79) and Vienne (86), as asked, plus **Charente-Maritime (17)**: same Poitou-Charentes groundwater
 system, the largest irrigation volumes of the three, and it shares the Marais Poitevin with 79.
@@ -26,7 +28,7 @@ All numbers come from the collectors (`docs/sources.md`), computed by `python -m
 | **First day a zone reached "crise"** | 2022-06-20 | **2022-05-13** | 2022-07-27 |
 | Level changes May-Oct 2022 (all zones) | 40 | 108 | 78 |
 | Order / framework PDFs downloaded / refused (HTTP 403) | 155 / 19 | 172 / 0 | 67 / 5 |
-| Restriction-order PDFs that are scans (no text) | 79 of 89 | 66 of 69 | not measured |
+| Restriction-order PDFs that are scans (no text) | 79 of 89 | 85 of 86 | not measured |
 | Framework-order PDFs with text | 6 of 9 | 6 of 6 | not measured |
 
 How the 2022 restriction numbers are computed: for each zone and each day from 1 May to 31 Oct 2022, the level comes from the

@@ -67,8 +67,8 @@ Collected on 2026-12-02 for Deux-Sèvres (79), Vienne (86) and Charente-Maritime
   - **24 PDF downloads return HTTP 403**, all framework orders, in fact two documents referenced by many orders: the Marais
     Poitevin framework orders `2022_DDT79_APC_SNMP` (79, id 29895, `ACIS_MP2022_20220503-signe.pdf`) and id 30036 (17,
     `ACI_MP2022_20220503.pdf`). Get them from the prefecture websites if needed.
-  - **Most 2022 restriction orders are scanned images with no text layer** (79: 79 of 89 PDFs; 86: 66 of 69). Framework
-    orders mostly have text (79: 6 of 9; 86: 6 of 6). The use-by-level rules are usually in the framework order; the
+  - **Most 2022 restriction orders are scanned images with no text layer** (86, page by page with `python -m src.collecte.count_scans 86`: 85 of 86 orders, 1,037 of 1,087 pages; 79, rougher
+    count: 79 of 89). Framework orders mostly have text (86: 6 of 6, at most 1 scanned page each; 79: 6 of 9). The use-by-level rules are usually in the framework order; the
     restriction order mainly sets each zone's level. Reading scanned orders needs OCR (see `docs/questions.md`).
   - Article headings are not uniform ("Article 2 : …", "ARTICLE 2", numbered sub-sections 2.1…): extraction must handle this.
   - Propluvia's `all_zones.shp.zip` and `arretes_2022.csv` links (dataset `donnee-secheresse-propluvia`) return **404**.
@@ -90,15 +90,19 @@ Collected on 2026-12-02 for Deux-Sèvres (79), Vienne (86) and Charente-Maritime
   polygon: it includes some cells of neighbouring départements. SIM2 for 2010-2021 not downloaded yet (≈ 1.6 GB).
 
 ## 6. European Drought Observatory (Copernicus EMS)
-- **Collector:** `src/collecte/edo.py`
+- **Collector:** `src/collecte/edo.py` (`python -m src.collecte.edo 86`)
 - **URL:** `https://drought.emergency.copernicus.eu/data/Drought_Observatories_datasets/EDO_Combined_Drought_Indicator/ver4-1-1/`
-  file `cdinx_m_edo_20220101_20221221_t.nc` (and the `.zip` of GeoTIFFs).
-- **Parameters:** none (Europe-wide file per year).
-- **Returns:** Combined Drought Indicator (watch / warning / alert…), every 10 days (dekads), Europe grid. The zip holds one
-  GeoTIFF per dekad (`cdinx_m_edo_20220101_t_410_z01.tif` …).
-- **Coverage:** 2012 → 2026-11 in this version.
-- **Result:** 2022 files downloaded (3.6 MB `.nc`, 4.0 MB zip). **Values not extracted.**
-- **Problems:** the `.nc` is NetCDF4/HDF5 and the zip holds GeoTIFFs: reading either needs a library not in
-  `requirements.txt` (`h5py` or `xarray`+`netCDF4` for the `.nc`; `rasterio` or `tifffile` for the GeoTIFFs). The old JRC
-  mirror (`jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/DROUGHTOBS/`) says it is no longer updated; `drought.emergency.copernicus.eu/data/`
-  root returns 404, the dataset folders work. Soil-moisture-anomaly folders were not found under the new path.
+  file `cdinx_m_edo_20220101_20221221_t.nc`. Département outline: union of its communes from
+  `https://geo.api.gouv.fr/departements/86/communes?format=geojson&geometry=contour` (cached in `data/geo/`).
+- **Parameters:** none (Europe-wide file per year); département number for the outline.
+- **Returns:** Combined Drought Indicator, every 10 days (dekads), 0.0417° grid (~4 km), classes 0 no drought, 1 watch
+  (rain deficit), 2 warning (soil-moisture deficit after rain deficit), 3 alert (vegetation stress), 4 recovery,
+  5 / 6 temporary soil / vegetation recovery, 7 no data, 8 outside the model domain (fill value).
+  `cdi_2022_<d>.csv`: per dekad, share of the département's cells in each class.
+- **Coverage:** 2012 → 2026-11 (version 4.1.0 to June 2026, 4.1.1 after).
+- **Result (86):** 469 grid cells. Share of the Vienne in "warning": 85 % on 1 May 2022, 99.6 % on 11 May (first "crise"
+  order on 13 May); "alert" peaks at 32 % on 21 June.
+- **Problems:** the `.nc` is NetCDF4/HDF5, read with `h5py` (added to `requirements.txt`). The old JRC mirror
+  (`jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/DROUGHTOBS/`) is no longer updated; `drought.emergency.copernicus.eu/data/` root
+  returns 404, the dataset folders work. Soil-moisture-anomaly folders were not found under the new path. Dekadal, so
+  coarser in time than our daily data.

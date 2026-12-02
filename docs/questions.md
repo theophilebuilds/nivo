@@ -1,5 +1,9 @@
 # Open questions and defaults picked during setup
 
+## Decisions (2026-12-02)
+- Département: **Vienne (86)**. User: **irrigation co-ops and their farmers**. Both written in CLAUDE.md.
+- `h5py` added for the EDO data. OCR: count the scanned Vienne orders first (done, item 13); OCR tool not chosen yet.
+
 Each item: the question, the default I picked to keep going, and whether it needs your decision.
 
 ## Setup
@@ -24,10 +28,12 @@ Each item: the question, the default I picked to keep going, and whether it need
 10. **Third candidate département.** Added Charente-Maritime (17): same groundwater system, largest irrigation volumes, shares
     the Marais Poitevin with 79. See `docs/departement.md`. Decision is yours.
 11. **"Continuous 2010-2022" definition.** Not given. Default: measurement on ≥ 90 % of days and no gap > 60 days.
-12. **Unlisted dependency — EDO.** Reading the EDO Combined Drought Indicator needs `h5py` (or `xarray` + `netCDF4`) for the
-    `.nc`, or `rasterio` / `tifffile` for the GeoTIFF zip. Not installed. Simplest: `h5py`. Your call.
+12. **Unlisted dependency — EDO.** DECIDED: `h5py` added. CDI extracted for 86 (`data/edo/cdi_2022_86.csv`).
 13. **Unlisted dependency — OCR.** Most 2022 restriction orders are scanned PDFs. Options: `ocrmypdf` + Tesseract (system
     install), or a vision model on Nebius Token Factory (also a "model advantage" story). Not installed. Your call.
+    DECIDED: count first. Vienne: 85 of 86 restriction orders of 2022 are scanned (83 fully, 2 partly); the 74 in force
+    at some point May-Oct 2022 have 895 scanned pages of 905 (median 12 pages per order, max 40). The 6 framework orders
+    have text (at most 1 scanned page each, likely the signature). Details: `data/vigieau/scan_count_86.csv`.
 14. **Marais Poitevin framework orders return HTTP 403** on VigiEau's storage (79 and 17). Fetch them from the prefectures if 79 is chosen.
 15. **SIM2 soil moisture.** Only 2022 downloaded (136 MB/year). Training the forecast on 2010-2021 needs ≈ 1.6 GB more.
     Default: not downloaded; add years in `SIM_YEARS` in `src/collecte/meteofrance.py`.
