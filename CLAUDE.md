@@ -1,10 +1,11 @@
 # Nivo - agents giude
 #
 ## What this is
-A hackathon project, built in about 6 hours. It is an assistant for farms and businesses that depend on water. It does three things:
+A hackathon project, built in about 6 hours. It is an assistant for businesses that depend on water: irrigating farms, golf courses, industrial sites, car washes. It does four things:
 1. Warns them before a drought restriction hits their area, 1 to 3 weeks ahead.
-2. Answers their questions about what the restriction allows them to do, citing the exact article of the official order (arrêté).
-3. Keeps them updated when a restriction or a forecast changes.
+2. Shows, per zone and per water use, what is allowed today and what will be allowed at the forecast date (water allocation view), with the withdrawal volumes concerned.
+3. Answers their questions about what the restriction allows them to do, citing the exact article of the official order (arrêté).
+4. Keeps them updated when a restriction or a forecast changes.
 
 ## Hackathon rules and judjing
 Challenge rule: the product must use at least one open-weight model served through Nebius Token Factory, and show a measurable advantage (quality, speed, cost, control or adaptability) against a reasonable baseline. The user needs to be clearly defined, and I need to show the business aspects (market, how can I turn it into a real business).
@@ -69,9 +70,9 @@ I want to make it work in Europe, not necessarly for the hackathon (we can fake 
 - Baseline results may be precomputed by `eval/run.py`.
 
 ## User
-Irrigation co-ops and their farmers. Users are water dependant business. The user needs three things:
-- to know early that a restriction is coming;
-- to ask "can I do X on parcel Y on day Z?";
+Businesses that depend on water and draw it themselves (river or groundwater): irrigating farms, golf courses, industrial sites, car washes. Demo profiles (fictitious): one irrigating farm, one golf course, one industrial site. The user needs three things:
+- to know early that a restriction is coming, and what it will allow for each of their water uses;
+- to ask "can I do X on site Y on day Z?";
 - to be told when something changes.
 
 ## Interface

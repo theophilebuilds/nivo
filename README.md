@@ -1,6 +1,6 @@
 # Nivo
 
-Drought-restriction early warning and Q&A assistant for water-dependent farms and businesses (hackathon project).
+An assistant for businesses that depend on water: it warns them 1 to 3 weeks before a drought restriction, shows what each water use will be allowed, and answers their questions citing the exact article of the order (hackathon project).
 Scope, rules and stack: see [CLAUDE.md](CLAUDE.md).
 
 ## Setup
