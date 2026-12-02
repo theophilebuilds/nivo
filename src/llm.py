@@ -14,6 +14,8 @@ PRICES_FILE = ROOT / "eval" / "prices.json"
 
 MODELS = {
     "nebius": {"key": "NEBIUS_API_KEY", "base_url": "NEBIUS_BASE_URL", "model": "NEBIUS_MODEL"},
+    # batch rule extraction from the orders (same key and regional base URL, read from .env only)
+    "nebius_extraction": {"key": "NEBIUS_API_KEY", "base_url": "NEBIUS_BASE_URL", "model": "NEBIUS_MODEL_EXTRACTION"},
     # BASELINE_BASE_URL is optional: empty = the OpenAI API (see docs/questions.md)
     "baseline": {"key": "BASELINE_API_KEY", "base_url": "BASELINE_BASE_URL", "model": "BASELINE_MODEL"},
 }
@@ -29,7 +31,7 @@ def missing(name):
     c, m = config(name), MODELS[name]
     out = [m["key"]] if not c["api_key"] else []
     out += [m["model"]] if not c["model"] else []
-    if name == "nebius" and not c["base_url"]:
+    if name.startswith("nebius") and not c["base_url"]:
         out.append(m["base_url"])
     return out
 
@@ -38,7 +40,8 @@ def prices(name):
     """USD per million tokens, from eval/prices.json (filled in by hand from the providers' price pages)."""
     if not PRICES_FILE.exists():
         return None, None
-    p = json.loads(PRICES_FILE.read_text()).get(name, {})
+    data = json.loads(PRICES_FILE.read_text())
+    p = data.get(name) or data.get(name.split("_")[0], {})
     return p.get("input_per_million_usd"), p.get("output_per_million_usd")
 
 
