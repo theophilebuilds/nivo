@@ -87,14 +87,31 @@ def format_answer(a):
     return "\n".join(lines)[:MAX_LEN]
 
 
+def _fr(iso):
+    """'2022-05-20' -> '20/05/2022' (the date format of the feed titles); None -> 'date inconnue'."""
+    return "/".join(reversed(iso.split("-"))) if iso else "date inconnue"
+
+
 def format_feed_item(it):
+    """/feed item -> short French WhatsApp text. An in-force change cites its order; a forecast says it is ours and
+    carries its uncertainty; the two are never mixed (src/assistant/feed.py)."""
+    sites = ", ".join(s.get("name", "?") for s in (it.get("sites") or [it.get("site") or {}]))
     if it.get("kind") == "forecast_change":
         f = it.get("forecast") or {}
-        body = f"Prévision : {it.get('title')} (incertitude : {f.get('uncertainty') or 'inconnue'})"
+        lines = ["Nivo — PRÉVISION (pas une restriction en vigueur)", it.get("title") or "",
+                 f"Prévision Nivo émise le {_fr(f.get('issued_on'))}, horizon {f.get('horizon_days') or '?'} jours, "
+                 f"mesures du {_fr(it.get('data_date'))}.",
+                 f"Incertitude : {it.get('uncertainty_short') or it.get('uncertainty') or 'inconnue'}"]
     else:
         o = it.get("order") or {}
-        body = f"En vigueur : {it.get('title')} — {o.get('title', '?')}, {o.get('article', 'article ?')}"
-    return f"Nivo — zone {it.get('zone_id')}\n{body}\nDonnées du {it.get('data_date') or 'date inconnue'}"[:MAX_LEN]
+        when = (f"terminé le {_fr(o.get('date_fin'))}" if o.get("ended") else
+                f"en vigueur depuis le {_fr(o.get('date_debut'))}")
+        lines = ["Nivo — EN VIGUEUR", it.get("title") or "",
+                 f"Arrêté {o.get('numero') or '?'} ({when}) : {o.get('pdf') or 'lien indisponible'}",
+                 o.get("article") or "Article : non fourni par VigiEau, à lire dans le PDF de l'arrêté.",
+                 f"Données VigiEau du {_fr(it.get('data_date'))}."]
+    lines.append(f"Site(s) : {sites}")
+    return "\n".join(lines)[:MAX_LEN]
 
 
 def twiml(text):
@@ -144,7 +161,8 @@ def send_whatsapp(text, to):
 
 def send_feed_alerts(profile_id=None):
     """Send /feed items not sent before to each configured demo phone (with its profile), or only to the phones of
-    `profile_id`. Returns {phone: [ids sent]}. Sent ids are remembered per phone in data/whatsapp_sent.json."""
+    `profile_id`, oldest first (so the latest state is the last message on screen). Returns {phone: [ids sent]}, in sending
+    order. Sent ids are remembered per phone in data/whatsapp_sent.json."""
     phones = demo_phones()
     if not phones:
         raise RuntimeError("no demo phone set in .env: DEMO_PHONE_FARM, DEMO_PHONE_GOLF or DEMO_PHONE_INDUSTRY")
@@ -157,7 +175,7 @@ def send_feed_alerts(profile_id=None):
             continue
         done = set(sent.get(phone, []))
         items = requests.get(f"{api_url()}/feed", params={"profile_id": prof}, timeout=30).json().get("items", [])
-        new = [it for it in items if it.get("id") not in done]
+        new = [it for it in items if it.get("id") not in done][::-1]  # /feed is newest first: send oldest first
         for it in new:
             send_whatsapp(format_feed_item(it), phone)
             done.add(it["id"])

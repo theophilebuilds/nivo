@@ -1,12 +1,13 @@
-"""Nivo API skeleton.
-
-/zones and /forecast serve real data (flagged "sample": false): VigiEau orders in force and our precomputed forecast
-(`python -m src.forecast.model 86`). /ask and /feed still return SAMPLE data (flagged "sample": true).
+"""Nivo API. Every endpoint serves real data (flagged "sample": false where the response carries the flag):
+- /zones and /forecast: VigiEau orders in force and our precomputed forecast (`python -m src.forecast.model 86`);
+- /allocation: what each water use may do in force today and at the forecast date (src/assistant/allocation.py);
+- /ask: the answer pipeline (src/assistant/answer.py): code finds the zone, the order and the rule rows, the model
+  writes the answer and cites the article;
+- /feed: the update feed, computed by code (src/assistant/feed.py, docs/feed.md).
 All follow the answer format from CLAUDE.md:
 - "in_force_today" is kept apart from "forecast";
 - every rule cites its order (arrêté) and article; every number keeps its source and its date;
 - a forecast always carries its uncertainty.
-In /ask and /feed, values are placeholders until the assistant and the feed are wired in.
 """
 
 import json
@@ -34,17 +35,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-SAMPLE_NOTE = "SAMPLE placeholder, not real data. Replace with collector / model output."
-
-# Placeholder citation, shared by the stubs. Not a real order.
-SAMPLE_ORDER = {
-    "title": "Arrêté préfectoral de restriction (SAMPLE)",
-    "reference": "SAMPLE-0000",
-    "article": "Article 0 (SAMPLE)",
-    "url": None,
-    "signed_on": None,
-}
 
 
 @app.get("/health")
@@ -398,30 +388,18 @@ def ask(req: AskRequest):
 
 
 @app.get("/feed")
-def feed(profile_id: str | None = None, today: date | None = None):
-    """Update feed: restriction changes and forecast changes, newest first."""
-    return {
-        "sample": True,
-        "note": SAMPLE_NOTE,
-        "profile_id": profile_id,
-        "items": [
-            {
-                "id": "sample-1",
-                "kind": "restriction_change",
-                "zone_id": "SAMPLE-ZONE-1",
-                "title": "SAMPLE: zone moves from vigilance to alerte",
-                "in_force_from": None,
-                "order": SAMPLE_ORDER,
-                "data_date": None,
-            },
-            {
-                "id": "sample-2",
-                "kind": "forecast_change",
-                "zone_id": "SAMPLE-ZONE-2",
-                "title": "SAMPLE: alerte likely within 3 weeks",
-                "forecast": {"level": "alerte", "horizon_days": 21, "probability": None,
-                             "uncertainty": "SAMPLE: no model yet"},
-                "data_date": None,
-            },
-        ],
-    }
+def feed(profile_id: str | None = None, today: date | None = None, days: int = 30):
+    """Update feed of one demo profile, newest first: restriction level changes in force (VigiEau 2022 orders, each
+    citing its order) and changes of our forecast (with its uncertainty), for the zones of the profile's sites, over
+    the `days` days up to `today`. Computed by code, no model (src/assistant/feed.py, docs/feed.md).
+    Defaults: first demo profile; today = demo day 2022-04-29 (the WhatsApp bot calls without `today`); days = 30."""
+    from src.assistant import feed as F  # loaded on first use: keeps API start-up light
+
+    try:
+        return F.build_feed(profile_id, today, days)
+    except LookupError as e:
+        raise HTTPException(404, str(e))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    except FileNotFoundError as e:
+        raise HTTPException(503, str(e))
