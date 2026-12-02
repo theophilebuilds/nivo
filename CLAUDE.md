@@ -46,7 +46,7 @@ I want to make it work in Europe, not necessarly for the hackathon (we can fake 
 
 ## Scope
 **In:**
-- one département: [TBD];
+- one département: Vienne (86) (comparison in `docs/departement.md`);
 - the 2022 summer replayed from a chosen "today" date;
 - 2 or 3 demo farms or businesses with their parcels;
 - the forecast and its 2022 validation score;
@@ -68,7 +68,7 @@ I want to make it work in Europe, not necessarly for the hackathon (we can fake 
 - Baseline results may be precomputed by `eval/run.py`.
 
 ## User
-[TBD: irrigation co-ops and their farmers, or golf courses.] Users are water dependant business. The user needs three things:
+Irrigation co-ops and their farmers. Users are water dependant business. The user needs three things:
 - to know early that a restriction is coming;
 - to ask "can I do X on parcel Y on day Z?";
 - to be told when something changes.
