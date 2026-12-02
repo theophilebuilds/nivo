@@ -15,6 +15,7 @@ const NAV = [
   { href: "/map", label: "Map" },
   { href: "/feed", label: "Feed" },
   { href: "/assistant", label: "Assistant" },
+  { href: "/allocation", label: "Allocation" },
   { href: "/benchmark", label: "Benchmark" },
 ];
 

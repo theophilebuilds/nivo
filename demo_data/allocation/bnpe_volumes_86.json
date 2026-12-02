@@ -1,0 +1,901 @@
+{
+ "year": 2022,
+ "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022",
+ "zones": [
+  {
+   "zone_code": "75_86_0001",
+   "zone_type": "SOU",
+   "use": "irrigation_agricole",
+   "volume_m3": 850135,
+   "n_points": 24,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0001",
+   "zone_type": "SOU",
+   "use": "reseau_public_aep",
+   "volume_m3": 744575,
+   "n_points": 5,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0001",
+   "zone_type": "SUP",
+   "use": "irrigation_agricole",
+   "volume_m3": 187813,
+   "n_points": 7,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0002",
+   "zone_type": "SOU",
+   "use": "irrigation_agricole",
+   "volume_m3": 3629883,
+   "n_points": 73,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0002",
+   "zone_type": "SOU",
+   "use": "reseau_public_aep",
+   "volume_m3": 1281173,
+   "n_points": 8,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0002",
+   "zone_type": "SUP",
+   "use": "irrigation_agricole",
+   "volume_m3": 1655265,
+   "n_points": 43,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0003",
+   "zone_type": "SOU",
+   "use": "industrie",
+   "volume_m3": 104930,
+   "n_points": 3,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0003",
+   "zone_type": "SOU",
+   "use": "reseau_public_aep",
+   "volume_m3": 451285,
+   "n_points": 6,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0003",
+   "zone_type": "SUP",
+   "use": "irrigation_agricole",
+   "volume_m3": 1086136,
+   "n_points": 25,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0006",
+   "zone_type": "SOU",
+   "use": "irrigation_agricole",
+   "volume_m3": 1041170,
+   "n_points": 30,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0006",
+   "zone_type": "SOU",
+   "use": "reseau_public_aep",
+   "volume_m3": 1049007,
+   "n_points": 6,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0006",
+   "zone_type": "SUP",
+   "use": "industrie",
+   "volume_m3": 106851,
+   "n_points": 1,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0006",
+   "zone_type": "SUP",
+   "use": "irrigation_agricole",
+   "volume_m3": 428361,
+   "n_points": 14,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0008",
+   "zone_type": "SOU",
+   "use": "industrie",
+   "volume_m3": 21228,
+   "n_points": 1,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0008",
+   "zone_type": "SOU",
+   "use": "irrigation_agricole",
+   "volume_m3": 1162862,
+   "n_points": 35,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0008",
+   "zone_type": "SOU",
+   "use": "reseau_public_aep",
+   "volume_m3": 594329,
+   "n_points": 4,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0008",
+   "zone_type": "SUP",
+   "use": "irrigation_agricole",
+   "volume_m3": 3098,
+   "n_points": 1,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0009",
+   "zone_type": "SOU",
+   "use": "irrigation_agricole",
+   "volume_m3": 1529772,
+   "n_points": 61,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0009",
+   "zone_type": "SOU",
+   "use": "reseau_public_aep",
+   "volume_m3": 961784,
+   "n_points": 9,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0009",
+   "zone_type": "SUP",
+   "use": "irrigation_agricole",
+   "volume_m3": 2048,
+   "n_points": 1,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0010",
+   "zone_type": "SOU",
+   "use": "irrigation_agricole",
+   "volume_m3": 1767492,
+   "n_points": 98,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0010",
+   "zone_type": "SOU",
+   "use": "reseau_public_aep",
+   "volume_m3": 922539,
+   "n_points": 4,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0010",
+   "zone_type": "SUP",
+   "use": "industrie",
+   "volume_m3": 12492,
+   "n_points": 1,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0010",
+   "zone_type": "SUP",
+   "use": "irrigation_agricole",
+   "volume_m3": 430523,
+   "n_points": 22,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0011",
+   "zone_type": "SOU",
+   "use": "irrigation_agricole",
+   "volume_m3": 1176702,
+   "n_points": 91,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0011",
+   "zone_type": "SOU",
+   "use": "reseau_public_aep",
+   "volume_m3": 1775966,
+   "n_points": 8,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0011",
+   "zone_type": "SUP",
+   "use": "irrigation_agricole",
+   "volume_m3": 9833,
+   "n_points": 2,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0012",
+   "zone_type": "SOU",
+   "use": "irrigation_agricole",
+   "volume_m3": 423435,
+   "n_points": 30,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0012",
+   "zone_type": "SOU",
+   "use": "reseau_public_aep",
+   "volume_m3": 837531,
+   "n_points": 4,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0012",
+   "zone_type": "SUP",
+   "use": "irrigation_agricole",
+   "volume_m3": 177130,
+   "n_points": 24,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0013",
+   "zone_type": "SOU",
+   "use": "industrie",
+   "volume_m3": 17842,
+   "n_points": 1,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0013",
+   "zone_type": "SOU",
+   "use": "irrigation_agricole",
+   "volume_m3": 341734,
+   "n_points": 15,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0013",
+   "zone_type": "SOU",
+   "use": "reseau_public_aep",
+   "volume_m3": 2749953,
+   "n_points": 3,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0013",
+   "zone_type": "SUP",
+   "use": "irrigation_agricole",
+   "volume_m3": 2624,
+   "n_points": 1,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0014",
+   "zone_type": "SOU",
+   "use": "irrigation_agricole",
+   "volume_m3": 949935,
+   "n_points": 39,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0014",
+   "zone_type": "SOU",
+   "use": "reseau_public_aep",
+   "volume_m3": 852489,
+   "n_points": 7,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0014",
+   "zone_type": "SUP",
+   "use": "irrigation_agricole",
+   "volume_m3": 95620,
+   "n_points": 9,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0016",
+   "zone_type": "SOU",
+   "use": "irrigation_agricole",
+   "volume_m3": 202597,
+   "n_points": 18,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0016",
+   "zone_type": "SOU",
+   "use": "reseau_public_aep",
+   "volume_m3": 0,
+   "n_points": 1,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0017",
+   "zone_type": "SOU",
+   "use": "irrigation_agricole",
+   "volume_m3": 133666,
+   "n_points": 16,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0017",
+   "zone_type": "SOU",
+   "use": "reseau_public_aep",
+   "volume_m3": 386462,
+   "n_points": 4,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0017",
+   "zone_type": "SUP",
+   "use": "irrigation_agricole",
+   "volume_m3": 0,
+   "n_points": 1,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0018",
+   "zone_type": "SOU",
+   "use": "irrigation_agricole",
+   "volume_m3": 176501,
+   "n_points": 17,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0018",
+   "zone_type": "SOU",
+   "use": "reseau_public_aep",
+   "volume_m3": 200734,
+   "n_points": 1,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0018",
+   "zone_type": "SUP",
+   "use": "irrigation_agricole",
+   "volume_m3": 6733,
+   "n_points": 1,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0019",
+   "zone_type": "SOU",
+   "use": "industrie",
+   "volume_m3": 40338,
+   "n_points": 3,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0019",
+   "zone_type": "SOU",
+   "use": "irrigation_agricole",
+   "volume_m3": 93300,
+   "n_points": 7,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0019",
+   "zone_type": "SOU",
+   "use": "reseau_public_aep",
+   "volume_m3": 35,
+   "n_points": 2,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0019",
+   "zone_type": "SUP",
+   "use": "industrie",
+   "volume_m3": 35205,
+   "n_points": 1,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0019",
+   "zone_type": "SUP",
+   "use": "irrigation_agricole",
+   "volume_m3": 666701,
+   "n_points": 17,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0019",
+   "zone_type": "SUP",
+   "use": "reseau_public_aep",
+   "volume_m3": 1548794,
+   "n_points": 1,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0020",
+   "zone_type": "SOU",
+   "use": "irrigation_agricole",
+   "volume_m3": 94590,
+   "n_points": 5,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0020",
+   "zone_type": "SOU",
+   "use": "reseau_public_aep",
+   "volume_m3": 307769,
+   "n_points": 3,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0020",
+   "zone_type": "SUP",
+   "use": "irrigation_agricole",
+   "volume_m3": 29408,
+   "n_points": 4,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0021",
+   "zone_type": "SOU",
+   "use": "industrie",
+   "volume_m3": 87125,
+   "n_points": 1,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0021",
+   "zone_type": "SOU",
+   "use": "irrigation_agricole",
+   "volume_m3": 496986,
+   "n_points": 13,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0021",
+   "zone_type": "SOU",
+   "use": "reseau_public_aep",
+   "volume_m3": 1057494,
+   "n_points": 7,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0021",
+   "zone_type": "SUP",
+   "use": "irrigation_agricole",
+   "volume_m3": 1512864,
+   "n_points": 27,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0021",
+   "zone_type": "SUP",
+   "use": "reseau_public_aep",
+   "volume_m3": 3663432,
+   "n_points": 1,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0022",
+   "zone_type": "SOU",
+   "use": "industrie",
+   "volume_m3": 128203,
+   "n_points": 2,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0022",
+   "zone_type": "SOU",
+   "use": "irrigation_agricole",
+   "volume_m3": 1972866,
+   "n_points": 47,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0022",
+   "zone_type": "SOU",
+   "use": "reseau_public_aep",
+   "volume_m3": 2264796,
+   "n_points": 12,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0022",
+   "zone_type": "SUP",
+   "use": "industrie",
+   "volume_m3": 72183,
+   "n_points": 1,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0022",
+   "zone_type": "SUP",
+   "use": "irrigation_agricole",
+   "volume_m3": 459203,
+   "n_points": 9,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0023",
+   "zone_type": "SOU",
+   "use": "irrigation_agricole",
+   "volume_m3": 293055,
+   "n_points": 13,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0023",
+   "zone_type": "SOU",
+   "use": "reseau_public_aep",
+   "volume_m3": 800349,
+   "n_points": 4,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0023",
+   "zone_type": "SUP",
+   "use": "irrigation_agricole",
+   "volume_m3": 689285,
+   "n_points": 14,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0024",
+   "zone_type": "SOU",
+   "use": "irrigation_agricole",
+   "volume_m3": 163486,
+   "n_points": 2,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0024",
+   "zone_type": "SUP",
+   "use": "industrie",
+   "volume_m3": 21504,
+   "n_points": 1,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0024",
+   "zone_type": "SUP",
+   "use": "irrigation_agricole",
+   "volume_m3": 274306,
+   "n_points": 11,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0025",
+   "zone_type": "SOU",
+   "use": "industrie",
+   "volume_m3": 178051,
+   "n_points": 2,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0025",
+   "zone_type": "SOU",
+   "use": "irrigation_agricole",
+   "volume_m3": 776022,
+   "n_points": 14,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0025",
+   "zone_type": "SOU",
+   "use": "reseau_public_aep",
+   "volume_m3": 311884,
+   "n_points": 2,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0025",
+   "zone_type": "SUP",
+   "use": "irrigation_agricole",
+   "volume_m3": 47162,
+   "n_points": 7,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0026",
+   "zone_type": "SOU",
+   "use": "irrigation_agricole",
+   "volume_m3": 107206,
+   "n_points": 6,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0026",
+   "zone_type": "SUP",
+   "use": "irrigation_agricole",
+   "volume_m3": 3507,
+   "n_points": 1,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0027",
+   "zone_type": "SOU",
+   "use": "irrigation_agricole",
+   "volume_m3": 199711,
+   "n_points": 10,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0027",
+   "zone_type": "SOU",
+   "use": "reseau_public_aep",
+   "volume_m3": 529813,
+   "n_points": 3,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0028",
+   "zone_type": "SOU",
+   "use": "irrigation_agricole",
+   "volume_m3": 201286,
+   "n_points": 11,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0028",
+   "zone_type": "SOU",
+   "use": "reseau_public_aep",
+   "volume_m3": 1512655,
+   "n_points": 4,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0029",
+   "zone_type": "SOU",
+   "use": "irrigation_agricole",
+   "volume_m3": 66120,
+   "n_points": 1,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0029",
+   "zone_type": "SUP",
+   "use": "irrigation_agricole",
+   "volume_m3": 58129,
+   "n_points": 2,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0030",
+   "zone_type": "SOU",
+   "use": "industrie",
+   "volume_m3": 1166165,
+   "n_points": 6,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0030",
+   "zone_type": "SOU",
+   "use": "irrigation_agricole",
+   "volume_m3": 1748145,
+   "n_points": 92,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0030",
+   "zone_type": "SOU",
+   "use": "reseau_public_aep",
+   "volume_m3": 6322868,
+   "n_points": 16,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0030",
+   "zone_type": "SUP",
+   "use": "industrie",
+   "volume_m3": 32108,
+   "n_points": 1,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0030",
+   "zone_type": "SUP",
+   "use": "irrigation_agricole",
+   "volume_m3": 392665,
+   "n_points": 31,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0030",
+   "zone_type": "SUP",
+   "use": "reseau_public_aep",
+   "volume_m3": 2284011,
+   "n_points": 1,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0031",
+   "zone_type": "SOU",
+   "use": "irrigation_agricole",
+   "volume_m3": 1023880,
+   "n_points": 65,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0031",
+   "zone_type": "SOU",
+   "use": "reseau_public_aep",
+   "volume_m3": 13790,
+   "n_points": 1,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  },
+  {
+   "zone_code": "75_86_0031",
+   "zone_type": "SUP",
+   "use": "irrigation_agricole",
+   "volume_m3": 248482,
+   "n_points": 15,
+   "year": 2022,
+   "source": "Hub'Eau prélèvements (BNPE), volume annuel 2022"
+  }
+ ],
+ "totals": {
+  "irrigation_agricole": {
+   "volume_m3": 29325135,
+   "assigned_m3": 29089433,
+   "unassigned_m3": 235702,
+   "n_points": 1127
+  },
+  "industrie": {
+   "volume_m3": 2103458,
+   "assigned_m3": 2024225,
+   "unassigned_m3": 79233,
+   "n_points": 27
+  },
+  "reseau_public_aep": {
+   "volume_m3": 33425517,
+   "assigned_m3": 33425517,
+   "unassigned_m3": 0,
+   "n_points": 127
+  }
+ },
+ "unassigned": {
+  "industrie": {
+   "volume_m3": 79233,
+   "n_points": 2
+  },
+  "irrigation_agricole": {
+   "volume_m3": 235702,
+   "n_points": 5
+  }
+ },
+ "unknown_water_body_type": {},
+ "excluded": {
+  "ENERGIE": {
+   "volume_m3": 27359370,
+   "n_points": 1,
+   "reason": "eau prélevée pour la production d'énergie : pas restreinte comme un usage consommateur"
+  },
+  "EAU TURBINEE (barrage)": {
+   "volume_m3": 5796966683,
+   "n_points": 8,
+   "reason": "eau turbinée par les barrages, restituée au cours d'eau : pas restreinte comme un usage consommateur, et ses milliards de m3 écraseraient tous les autres volumes"
+  }
+ },
+ "coordinate_precision": {
+  "Coordonnées du centroïde de la commune": {
+   "volume_m3": 34675230,
+   "n_points": 167
+  },
+  "Coordonnées établies (précision du décamètre)": {
+   "volume_m3": 25614009,
+   "n_points": 987
+  },
+  "Coordonnées mesurées (précision du mètre)": {
+   "volume_m3": 4564871,
+   "n_points": 127
+  }
+ },
+ "multi_zone_points": 0,
+ "departement": "86",
+ "generated_on": "2026-12-02",
+ "inputs": {
+  "volumes": "data/hubeau/prelevements/chroniques_86.csv (Hub'Eau /prelevements/chroniques)",
+  "ouvrages": "data/hubeau/prelevements/ouvrages_86.json (https://hubeau.eaufrance.fr/api/v1/prelevements/referentiel/ouvrages)",
+  "zones": "data/vigieau/zones_2022/zones_86_2022-08-15.geojson"
+ },
+ "usage_mapping": {
+  "IRRIGATION": "irrigation_agricole",
+  "INDUSTRIE et ACTIVITES ECONOMIQUES (hors irrigation, hors énergie)": "industrie",
+  "EAU POTABLE": "reseau_public_aep"
+ },
+ "use_notes": {
+  "irrigation_agricole": "BNPE « IRRIGATION ».",
+  "industrie": "BNPE « INDUSTRIE et ACTIVITES ECONOMIQUES (hors irrigation, hors énergie) » : contient aussi les autres activités économiques (golfs, stations de lavage… ne sont pas séparés dans la BNPE).",
+  "reseau_public_aep": "BNPE « EAU POTABLE » : volumes prélevés dans le milieu pour alimenter le réseau public."
+ },
+ "method": "Point-in-polygon of each BNPE withdrawal structure (code_ouvrage) in the VigiEau 2022 zones of its own type: code_type_milieu CONT -> SUP zones, SOUT -> SOU zones. Volumes are annual withdrawals declared for the year, not restricted or saved volumes."
+}

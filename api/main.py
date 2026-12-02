@@ -327,6 +327,43 @@ def forecast(zone_id: str, today: date):
                                 "doc": "docs/forecast_validation.md"}}
 
 
+_ALLOCATION_CACHE = {}
+
+
+def _allocation_cached(d, h):
+    """The allocation view for one (today, h), cached per rules-table and BNPE-file version (both small)."""
+    from src.assistant import allocation as AL  # loaded on first use: keeps API start-up light
+    from src.assistant import answer as assistant
+
+    def mtime(p):
+        return p.stat().st_mtime if p.exists() else None
+    key = (d, h, mtime(assistant.rules_path()), mtime(AL.BNPE_FILE))
+    if key not in _ALLOCATION_CACHE:
+        if len(_ALLOCATION_CACHE) > 64:
+            _ALLOCATION_CACHE.clear()
+        _ALLOCATION_CACHE[key] = AL.allocation(d, h)
+    return _ALLOCATION_CACHE[key]
+
+
+@app.get("/allocation")
+def allocation(today: date, h: int = 21):
+    """Water allocation view: per alert zone (and type) and per water use of the rules table, what is allowed in force
+    TODAY (VigiEau order) and at the FORECAST date today + h (our most likely level), kept apart, with the articles,
+    plus the 2022 BNPE withdrawal volume per use and the part subject to the forecast restriction. Code only, no model
+    (src/assistant/allocation.py, docs/allocation.md)."""
+    if today.year != 2022:
+        raise HTTPException(400, f"today={today} is outside 2022: the demo replays 2022 only (orders and forecasts "
+                                 "exist for 2022-01-01 .. 2022-12-31).")
+    if h not in HORIZONS:
+        raise HTTPException(400, f"h={h}: must be one of {list(HORIZONS)} days.")
+    try:
+        return _allocation_cached(today, h)
+    except FileNotFoundError as e:
+        raise HTTPException(503, str(e))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
 class AskRequest(BaseModel):
     question: str
     profile_id: str | None = None

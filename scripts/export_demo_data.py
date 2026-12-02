@@ -24,6 +24,7 @@ PLAIN = [
     "vigieau/zone_levels_2022_86.csv",
     "regles/seuils_86.csv",
     "rules/rules_86.json",
+    "allocation/bnpe_volumes_86.json",  # BNPE 2022 volumes per zone / type / use (python -m src.collecte.bnpe_zones 86)
 ]
 GZIP = [
     "forecast/station_values.csv",
