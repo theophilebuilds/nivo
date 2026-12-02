@@ -32,7 +32,8 @@ app.include_router(whatsapp_router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
-    allow_origin_regex=r"https://([a-z0-9-]+\.)*vercel\.app",  # Vercel production and preview deployments
+    # Vercel production and preview deployments; any local port in dev (several dev servers can run side by side)
+    allow_origin_regex=r"https://([a-z0-9-]+\.)*vercel\.app|http://(localhost|127\.0\.0\.1):\d+",
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -414,6 +415,39 @@ def feed(profile_id: str | None = None, today: date | None = None, days: int = 3
 
     try:
         return F.build_feed(profile_id, today, days)
+    except LookupError as e:
+        raise HTTPException(404, str(e))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    except FileNotFoundError as e:
+        raise HTTPException(503, str(e))
+
+
+# ---------- /profiles and /situation: the main screen (src/assistant/situation.py, code only, no model) ----------
+
+@app.get("/profiles")
+def profiles():
+    """The demo profiles (FICTITIOUS) and their sites, each site with its alert zone(s) (code, type SUP/SOU, name)
+    and the water use it maps to. For the "Se connecter en tant que…" screen and the profile switcher."""
+    from src.assistant import situation as S  # loaded on first use: keeps API start-up light
+
+    try:
+        return S.profiles()
+    except FileNotFoundError as e:
+        raise HTTPException(503, str(e))
+
+
+@app.get("/situation")
+def situation(profile_id: str | None = None, today: date | None = None, h: int = 0):
+    """The top sentence of the main screen for one demo profile, a demo `today` (2022) and the moment `h` chosen on
+    the timeline (-14..0 = a past day, in force only; 0 = today with the 21-day outlook; 7/14/21 = forecast horizon),
+    with its grey line (date, 80 % range, in force today, data dates), the uncertainty, and per site the level in force
+    today, the level at the moment and the forecast per horizon, kept apart. Template in code, no model call
+    (src/assistant/situation.py, docs/interface_impl.md). Defaults: first demo profile, today 2022-04-29, h = 0."""
+    from src.assistant import situation as S
+
+    try:
+        return S.situation(profile_id, today or DEMO_TODAY, h)
     except LookupError as e:
         raise HTTPException(404, str(e))
     except ValueError as e:
