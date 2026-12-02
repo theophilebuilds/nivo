@@ -8,5 +8,10 @@
     "input_per_million_usd": 4.0,
     "output_per_million_usd": 20.0,
     "_source": "claude-opus-5-5, Anthropic first-party API price (claude-api skill table, cached 2026-11-03)"
+  },
+  "nebius_vision": {
+    "input_per_million_usd": 0.1,
+    "output_per_million_usd": 0.3,
+    "_source": "Google/Gemma-3-27b-it public endpoint, Nebius Token Factory model catalog page (screenshot from the person, 2026-12-02); approximate per Nebius"
   }
 }
