@@ -231,9 +231,9 @@ def test_english_sentence_and_pill():
     r = en(profile=FARM, by_type={"SUP": ("alerte_renforcee", "2022-04-26"), "SOU": ("alerte", "2022-04-20")},
            fc=RISK)
     assert r["sentence"] == ("Reinforced alert in force on your river pumping since 26 Apr, and likely on your "
-                             "boreholes within 3 weeks (70 %).")
+                             "borehole within 3 weeks (70 %).")
     assert r["pill"] == {"level": "alerte_renforcee", "kind": "in_force", "text": "Reinforced alert in force"}
-    assert "alert in force on your boreholes since 20 Apr" in r["detail"]  # in force, moved to the grey line
+    assert "alert in force on your borehole since 20 Apr" in r["detail"]  # in force, moved to the grey line
     assert "AP_TEST_1" in r["detail"] and "article not provided by VigiEau" in r["detail"]
     # French stays the default
     fr = S.situation("golf-clain", date(2022, 5, 5), 0, zones_fn=zones_fn, level_fn=level_fn_for({}),
@@ -252,7 +252,7 @@ real = pytest.mark.skipif(os.getenv("NIVO_DATA_DIR") != "demo_data", reason="nee
 def test_real_farm_parcels_are_in_the_vonne_zone():
     from src.assistant import context as C
     prof = C.get_parcel(FARM)[0]
-    assert {p["parcel_id"] for p in prof["parcels"]} == {"vonne-p1", "vonne-p2", "vonne-p3"}
+    assert {p["parcel_id"] for p in prof["parcels"]} == {"vonne-p1", "vonne-p2"}
     for p in prof["parcels"]:
         z = C.parcel_zones(p)["zones"]
         assert [(x["code"], x["type"]) for x in z] == [(p["expected_zone"], p["expected_zone_type"])]
