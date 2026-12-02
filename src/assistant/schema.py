@@ -66,6 +66,10 @@ class Source(BaseModel):
     page: int = Field(ge=1, description="1-based page of the PDF")
     article: str = Field(min_length=1, description="article / annex as written, e.g. 'Article 5', 'Annexe 2'")
     source_excerpt: str = Field(min_length=10, max_length=600, description="verbatim text of the page backing the row")
+    extraction_method: str = Field(default="text", pattern=r"^(text|vision)$",
+                                   description="'text': excerpt checked verbatim against the PDF text layer; 'vision': "
+                                               "read by a vision model on a scanned page image (excerpt is the model's "
+                                               "transcription, not verifiable against a text layer)")
 
 
 class RuleRow(BaseModel):

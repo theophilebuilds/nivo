@@ -37,6 +37,10 @@ MODELS = {
     "nebius": {"key": "NEBIUS_API_KEY", "base_url": "NEBIUS_BASE_URL", "model": "NEBIUS_MODEL"},
     # batch rule extraction from the orders (same key and regional base URL, read from .env only)
     "nebius_extraction": {"key": "NEBIUS_API_KEY", "base_url": "NEBIUS_BASE_URL", "model": "NEBIUS_MODEL_EXTRACTION"},
+    # reading scanned orders (page images): a vision-language model; same key; NEBIUS_BASE_URL_VISION only if it is
+    # served from another region than NEBIUS_BASE_URL
+    "nebius_vision": {"key": "NEBIUS_API_KEY", "base_url": "NEBIUS_BASE_URL_VISION", "model": "NEBIUS_MODEL_VISION",
+                      "base_url_fallback": "NEBIUS_BASE_URL"},
     # Baseline: a model id starting with "claude-" is called with the official anthropic SDK (BASELINE_BASE_URL unused);
     # any other id goes through the openai SDK (BASELINE_BASE_URL empty = the OpenAI API). See docs/questions.md.
     "baseline": {"key": "BASELINE_API_KEY", "base_url": "BASELINE_BASE_URL", "model": "BASELINE_MODEL"},
@@ -45,7 +49,8 @@ MODELS = {
 
 def config(name):
     m = MODELS[name]
-    return {"api_key": os.getenv(m["key"]), "base_url": os.getenv(m["base_url"]) or None, "model": os.getenv(m["model"])}
+    base = os.getenv(m["base_url"]) or (os.getenv(m["base_url_fallback"]) if m.get("base_url_fallback") else None)
+    return {"api_key": os.getenv(m["key"]), "base_url": base or None, "model": os.getenv(m["model"])}
 
 
 def missing(name):

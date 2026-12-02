@@ -244,6 +244,13 @@
           "minLength": 10,
           "title": "Source Excerpt",
           "type": "string"
+        },
+        "extraction_method": {
+          "default": "text",
+          "description": "'text': excerpt checked verbatim against the PDF text layer; 'vision': read by a vision model on a scanned page image (excerpt is the model's transcription, not verifiable against a text layer)",
+          "pattern": "^(text|vision)$",
+          "title": "Extraction Method",
+          "type": "string"
         }
       },
       "required": [
