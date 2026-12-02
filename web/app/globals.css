@@ -55,7 +55,7 @@
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.5 0.13 235);
+  --primary: oklch(0.45 0.13 255);
   --primary-foreground: oklch(0.985 0 0);
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
@@ -139,3 +139,24 @@
   color: #111827;
 }
 .leaflet-tooltip.zone-label::before { display: none; }
+.leaflet-tooltip.site-label {
+  background: #111827;
+  border: none;
+  box-shadow: none;
+  padding: 1px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #ffffff;
+}
+.leaflet-tooltip.site-label::before { display: none; }
+.leaflet-tooltip.dept-label {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  color: #6b7280;
+}
+.leaflet-tooltip.dept-label::before { display: none; }
+.leaflet-container { font-family: var(--font-geist-sans), sans-serif; background: #f3f4f6; }

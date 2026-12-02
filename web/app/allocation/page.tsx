@@ -5,7 +5,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { DEMO_TODAY, getJSON } from "@/lib/api";
+import { getJSON } from "@/lib/api";
+import { useDemo } from "@/lib/demo";
 
 // Water allocation view (GET /allocation): per zone and water use, what is allowed in force TODAY and at the
 // FORECAST date, kept visibly apart, with the 2022 BNPE withdrawal volumes. Everything is computed by code.
@@ -92,15 +93,22 @@ const CHANGE_STYLE: Record<string, string> = {
 };
 
 export default function AllocationPage() {
+  const { today, profile } = useDemo(); // shared demo "today" and profile (top bar)
   const [h, setH] = useState<number>(21);
   const [zoneKey, setZoneKey] = useState<string>(DEFAULT_ZONE);
+
+  // start on the zone of the signed-in profile's first site
+  useEffect(() => {
+    const z = profile?.sites[0]?.zones[0];
+    if (z) setZoneKey(`${z.code}|${z.type}`);
+  }, [profile]);
   const [data, setData] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     setError(null);
-    getJSON(`/allocation?today=${DEMO_TODAY}&h=${h}`).then(setData).catch((e) => setError(String(e)));
-  }, [h]);
+    getJSON(`/allocation?today=${today}&h=${h}`).then(setData).catch((e) => setError(String(e)));
+  }, [today, h]);
 
   const zone = useMemo(
     () => data?.zones?.find((z: any) => `${z.zone_code}|${z.zone_type}` === zoneKey),

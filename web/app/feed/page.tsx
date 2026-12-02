@@ -5,14 +5,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { SampleBadge } from "@/components/sample-badge";
-import { DEMO_TODAY, getJSON } from "@/lib/api";
+import { getJSON } from "@/lib/api";
+import { useDemo } from "@/lib/demo";
 
-// The 3 demo profiles (FICTITIOUS, src/assistant/demo_profiles.json). The feed itself comes from GET /feed.
-const PROFILES = [
-  { id: "ferme-vonne", label: "EARL des Grands Champs (exploitation irrigante)" },
-  { id: "golf-clain", label: "Golf du Clain" },
-  { id: "usine-boivre", label: "Laiterie de la Boivre (site industriel)" },
-];
 const WINDOWS = [30, 90];
 
 const fmtDate = (iso?: string | null) => (iso ? iso.split("-").reverse().join("/") : "?");
@@ -74,8 +69,8 @@ function ForecastItem({ it }: { it: any }) {
 }
 
 export default function FeedPage() {
-  const [profile, setProfile] = useState(PROFILES[0].id);
-  const [today, setToday] = useState(DEMO_TODAY);
+  const { profileId, profile: prof, today } = useDemo(); // profile and "today" come from the top bar
+  const profile = profileId ?? "golf-clain";
   const [days, setDays] = useState(30);
   const [feed, setFeed] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
@@ -107,31 +102,10 @@ export default function FeedPage() {
       </div>
 
       <div className="flex flex-wrap items-end gap-4">
-        <label className="flex min-w-0 flex-col gap-1 text-xs text-muted-foreground">
-          Profil (fictif)
-          <select
-            className="h-8 w-[min(100%,24rem)] max-w-full rounded-lg border bg-background px-2 text-sm text-foreground"
-            value={profile}
-            onChange={(e) => setProfile(e.target.value)}
-          >
-            {PROFILES.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-          Aujourd&apos;hui (2022)
-          <input
-            type="date"
-            className="h-8 rounded-lg border bg-background px-2 text-sm text-foreground"
-            min="2022-01-02"
-            max="2022-12-31"
-            value={today}
-            onChange={(e) => e.target.value && setToday(e.target.value)}
-          />
-        </label>
+        <p className="text-xs text-muted-foreground">
+          Profil (fictif) : <span className="font-medium text-foreground">{prof?.display_name ?? profile}</span> ·
+          aujourd&apos;hui = {today.split("-").reverse().join("/")} (à changer en haut de page)
+        </p>
         <div className="flex flex-col gap-1 text-xs text-muted-foreground">
           Période
           <div className="flex gap-1">
