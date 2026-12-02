@@ -403,10 +403,160 @@ def _grey_line(states, today, h, focus, data_dates, moved):
     return " · ".join(bits)
 
 
-def situation(profile_id, today, h=0, *, zones_fn=None, level_fn=None, forecast_fn=None, uncertainty_fn=None):
+# ---------- English option (lang="en", the home screen); French stays the default ----------
+# Same reading as the French sentence (in force first, then the most likely level at the horizon if worse, with its
+# probability), shorter so it fits the home headline: only the worst level in force is in the sentence, the rest goes
+# to the grey line. Sites are named by their water source ("your boreholes", "your river pumping").
+
+LABEL_EN = {"aucune": "no restriction", "vigilance": "vigilance", "alerte": "alert",
+            "alerte_renforcee": "reinforced alert", "crise": "crisis"}
+MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+ARTICLE_NOTE_EN = "article not provided by VigiEau: read it in the order's PDF"
+
+
+def en_short(d):
+    d = date.fromisoformat(d) if isinstance(d, str) else d
+    return f"{d.day} {MONTHS_EN[d.month - 1]}"
+
+
+def within_en(h):
+    return {7: "this week", 14: "within 2 weeks", 21: "within 3 weeks"}.get(h, f"within {h} days")
+
+
+def period_en(h):
+    return {7: "this week", 14: "for the next 2 weeks", 21: "for the next 3 weeks"}.get(h, f"for the next {h} days")
+
+
+def names_en(states, n_sites):
+    """'your borehole(s)', 'your river pumping', or 'your sites' when the group is every site of a mixed profile."""
+    src = [s.get("water_source") for s in states]
+    if len(states) == n_sites and len(set(src)) > 1:
+        return "your sites"
+    parts = []
+    k = src.count("nappe")
+    if k:
+        parts.append("your borehole" + ("s" if k > 1 else ""))
+    k = src.count("riviere")
+    if k:
+        parts.append("your river pumping" + ("s" if k > 1 else ""))
+    if len(src) - src.count("nappe") - src.count("riviere"):
+        parts.append("your site")
+    return " and ".join(parts)
+
+
+def build_sentence_en(states, today, h, n_sites):
+    """(sentence, kind, focus, moved) in English, same reading as build_sentence."""
+    if h < 0:
+        day = today + timedelta(days=h)
+        groups = _groups(states, lambda s: s["at_moment"]["level"])
+        if not groups:
+            return f"On {en_short(day)}, no restriction was in force on {names_en(states, n_sites)}.", "past", None, []
+        l0, g0 = groups[0]
+        moved = [f"also in force on {en_short(day)}: {LABEL_EN[l]} on {names_en(g, n_sites)}" for l, g in groups[1:]]
+        return f"On {en_short(day)}, {LABEL_EN[l0]} was in force on {names_en(g0, n_sites)}.", "past", None, moved
+    H = HEADLINE if h == 0 else h
+    groups = _groups(states, lambda s: s["in_force_today"]["level"])
+    ev = _forecast_event(states, H)
+    missing = [s for s in states if not s["forecast"]["available"]]
+    if not groups and not ev and not missing:
+        return f"Nothing to report {period_en(H)}.", "calm", None, []
+    fc = ""
+    if ev:
+        who = "" if len(ev["sites"]) == len(states) else f" on {names_en(ev['sites'], n_sites)}"
+        fc = f"{LABEL_EN[ev['level']]} likely{who} {within_en(H)} ({pct(ev['p'])})"
+    elif missing and not groups:
+        fc = f"forecast unavailable for {names_en(missing, n_sites)}"
+    if not groups:
+        return cap(fc) + ".", ("forecast_risk" if ev else "missing"), ev, []
+    (l0, g0), rest = groups[0], groups[1:]
+    inf = g0[0]["in_force_today"]
+    since = f" since {'at least ' if inf.get('since_open') else ''}{en_short(inf['since'])}" if inf.get("since") else ""
+    body = f"{LABEL_EN[l0]} in force on {names_en(g0, n_sites)}{since}"
+    if not ev:
+        fc = f"no worsening expected {within_en(H)}" if any(s["forecast"]["available"] for s in states) else ""
+    elif ev["level"] == l0:  # same level as the worst in force: "…, and likely on your boreholes within 3 weeks"
+        fc = f"and likely on {names_en(ev['sites'], n_sites)} {within_en(H)} ({pct(ev['p'])})"
+    sentence = cap(body) + ((", " if fc.startswith("and ") else "; ") + fc if fc else "") + "."
+    moved = [f"{LABEL_EN[l]} in force on {names_en(g, n_sites)} since {en_short(g[0]['in_force_today']['since'])}"
+             for l, g in rest if g[0]["in_force_today"].get("since")]
+    return sentence, "in_force", ev, moved
+
+
+def pill_of(states, kind, ev, lang="fr"):
+    """The status pill above the headline: the worst level said by the sentence (in force first) and its colour key."""
+    lab = LABEL_EN if lang == "en" else {k: label(k) for k in LABEL_EN}
+    in_force = " in force" if lang == "en" else " en vigueur"
+    if kind == "past":
+        worst = max((s["at_moment"]["level"] or "aucune" for s in states), key=lambda l: T.LEVEL_RANK[l],
+                    default="aucune")
+        if worst == "aucune":
+            return {"level": "aucune", "kind": "calm", "text": "No restriction" if lang == "en" else "Aucune restriction"}
+        return {"level": worst, "kind": "in_force", "text": cap(lab[worst]) + in_force}
+    worst_in = max((s["in_force_today"]["level"] for s in states), key=lambda l: T.LEVEL_RANK[l], default="aucune")
+    if worst_in != "aucune":  # in force first
+        return {"level": worst_in, "kind": "in_force", "text": cap(lab[worst_in]) + in_force}
+    if ev:
+        return {"level": ev["level"], "kind": "forecast", "probability": ev["p"],
+                "text": cap(lab[ev["level"]]) + (" likely" if lang == "en" else " probable")}
+    if kind == "missing":
+        return {"level": None, "kind": "missing",
+                "text": "Forecast unavailable" if lang == "en" else "Prévision indisponible"}
+    return {"level": "aucune", "kind": "calm", "text": "Stable conditions" if lang == "en" else "Situation stable"}
+
+
+def _grey_line_en(states, today, h, focus, data_dates, moved):
+    bits = []
+    if h < 0:
+        bits.append(f"Orders in force on {fr_full(today + timedelta(days=h))} (VigiEau)")
+        bits += moved
+    else:
+        H = HEADLINE if h == 0 else h
+        bits.append(f"Nivo forecast to {fr_full(today + timedelta(days=H))} (+{H} d), issued {fr_full(today)}")
+        row = (focus or {}).get("row") or next(
+            (x for s in states for x in s["forecast"]["horizons"] if x["horizon_days"] == H and x["available"]), None)
+        if row:
+            lo, hi = row["range_80"]["from"], row["range_80"]["to"]
+            bits.append(f"most likely: {LABEL_EN[row['level']]} ({pct(row['probability'])})")
+            bits.append("80 % range: " + (LABEL_EN[lo] if lo == hi else f"{LABEL_EN[lo]} → {LABEL_EN[hi]}"))
+        inf = [s for s in states if s["in_force_today"]["level"] != "aucune"]
+        if not inf:
+            bits.append(f"today ({fr_full(today)}): no order in force on your sites")
+        else:
+            bits += moved
+            orders = {}
+            for s in inf:
+                o = s["in_force_today"]["order"]
+                orders.setdefault(o["numero"], o)
+            bits.append("today: " + ", ".join(f"order {n} of {fr_full(o['date_debut'])}" for n, o in orders.items())
+                        + f" ({ARTICLE_NOTE_EN})")
+        for s in states:
+            if not s["forecast"]["available"]:
+                bits.append(f"no forecast for {s['short_name']}")
+    meas = sorted({d for d in data_dates["measurements"].values() if d})
+    if meas:
+        bits.append("Hub'Eau reference-station measurements of " + ", ".join(fr_full(d) for d in meas))
+    bits.append("VigiEau orders 2022")
+    return " · ".join(bits)
+
+
+def uncertainty_en():
+    try:
+        lo, hi = C._coverage()
+    except FileNotFoundError:
+        return "Nivo model probabilities (clipped between 2 % and 98 %), per zone; validation data not loaded."
+    return (f"Nivo model probabilities (clipped between 2 % and 98 %), per zone. They are overconfident: in 2022 the "
+            f"model's 90 % interval contained the real value only {round(lo * 100)} to {round(hi * 100)} % of the "
+            "time (2022 is an extreme year; docs/forecast_validation.md).")
+
+
+def situation(profile_id, today, h=0, *, zones_fn=None, level_fn=None, forecast_fn=None, uncertainty_fn=None,
+              lang="fr", uncertainty_en_fn=None):
     """The top sentence, its grey line and the per-site summary for one profile, `today` and moment `h`.
-    ValueError for a bad h or a day outside 2022; LookupError for an unknown profile. `zones_fn`, `level_fn`,
-    `forecast_fn`, `uncertainty_fn` replace the data files (tests)."""
+    ValueError for a bad h, a day outside 2022 or an unknown `lang`; LookupError for an unknown profile. `zones_fn`,
+    `level_fn`, `forecast_fn`, `uncertainty_fn`, `uncertainty_en_fn` replace the data files (tests). `lang="en"`
+    returns the sentence, the grey line and the uncertainty in English (the French sentence stays in sentence_fr)."""
+    if lang not in ("fr", "en"):
+        raise ValueError(f"lang={lang!r}: must be 'fr' or 'en'.")
     zones_fn = zones_fn or C.parcel_zones
     level_fn = level_fn or C.level_in_force
     forecast_fn = forecast_fn or C.forecast_for
@@ -448,11 +598,37 @@ def situation(profile_id, today, h=0, *, zones_fn=None, level_fn=None, forecast_
                   "label": f"+{h} jours"}
     for s in states:
         s.pop("ref", None)
+    if lang == "en":
+        sentence_fr = sentence
+        sentence, kind, focus, moved = build_sentence_en(states, today, h, len(states))
+        if h < 0:
+            moment = {**moment, "label": f"{-h} day{'s' if -h > 1 else ''} ago"}
+        elif h == 0:
+            moment = {**moment, "label": "today (3-week outlook)"}
+        else:
+            moment = {**moment, "label": f"+{h} days"}
+        return {
+            "sample": False, "lang": "en", "profile_id": prof["profile_id"], "profile_name": prof["name"],
+            "profile_name_en": prof.get("name_en") or prof["name"],
+            "fictitious": True, "fictitious_note": "Fictitious demo profile (business and site names invented).",
+            "today": today.isoformat(), "h": h, "moment": moment,
+            "sentence": sentence, "sentence_kind": kind, "sentence_words": words(sentence), "sentence_fr": sentence_fr,
+            "pill": pill_of(states, kind, focus, "en"),
+            "detail": _grey_line_en(states, today, h, focus, data_dates, moved),
+            "uncertainty": (uncertainty_en_fn or uncertainty_en)(),
+            "data_dates": data_dates, "sites": states, "ribbon": ribbons, "notes": notes,
+            "rule": ("Sentence written by a fixed template (code), never by the language model: in force first (since "
+                     "the first day at that level), then the most likely level at the horizon and its probability, "
+                     "when worse than the level in force."),
+            "source": "Code (src/assistant/situation.py) on the VigiEau 2022 orders and the Nivo forecast "
+                      "(data/forecast/zone_forecast_2022.csv); no language-model call.",
+        }
     return {
         "sample": False, "profile_id": prof["profile_id"], "profile_name": prof["name"],
         "fictitious": True, "fictitious_note": FICTITIOUS_NOTE,
         "today": today.isoformat(), "h": h, "moment": moment,
         "sentence": sentence, "sentence_kind": kind, "sentence_words": words(sentence),
+        "pill": pill_of(states, kind, focus, "fr"),
         "detail": _grey_line(states, today, h, focus, data_dates, moved),
         "uncertainty": ("Probabilités du modèle Nivo (plafonnées entre 2 % et 98 %), par zone. " + uncertainty_fn()),
         "data_dates": data_dates,

@@ -168,10 +168,13 @@ def send_whatsapp(text, to):
     return r.json().get("sid")
 
 
-def send_feed_alerts(profile_id=None):
+def send_feed_alerts(profile_id=None, today=None, since=None):
     """Send /feed items not sent before to each configured demo phone (with its profile), or only to the phones of
     `profile_id`, oldest first (so the latest state is the last message on screen). Returns {phone: [ids sent]}, in sending
-    order. Sent ids are remembered per phone in data/whatsapp_sent.json."""
+    order. Sent ids are remembered per phone in data/whatsapp_sent.json.
+    `today` (the demo clock's day, src/assistant/demo_clock.py): the feed is computed up to that day in this process (no
+    call back to the API); with `since`, only the items dated after `since` (the alerts an "Advance" created). Without
+    `today`, the feed of the API's default demo day is read from /feed, as before."""
     phones = demo_phones()
     if not phones:
         raise RuntimeError("no demo phone set in .env: DEMO_PHONE_FARM, DEMO_PHONE_GOLF or DEMO_PHONE_INDUSTRY")
@@ -183,8 +186,16 @@ def send_feed_alerts(profile_id=None):
         if profile_id and prof != profile_id:
             continue
         done = set(sent.get(phone, []))
-        items = requests.get(f"{api_url()}/feed", params={"profile_id": prof}, timeout=30).json().get("items", [])
-        new = [it for it in items if it.get("id") not in done][::-1]  # /feed is newest first: send oldest first
+        if today is not None:
+            from src.assistant import feed as F
+            days = max(1, min(366, (today - since).days)) if since else F.DEFAULT_DAYS
+            items = F.build_feed(prof, today, days)["items"]
+            if since:
+                items = [it for it in items if it["date"] > since.isoformat()]
+        else:
+            items = requests.get(f"{api_url()}/feed", params={"profile_id": prof}, timeout=30).json().get("items", [])
+        # /feed is newest first: send oldest first (stable, so a day keeps the feed's order: in force before forecast)
+        new = sorted((it for it in items if it.get("id") not in done), key=lambda it: it.get("date") or "")
         for it in new:
             send_whatsapp(format_feed_item(it), phone)
             done.add(it["id"])

@@ -20,7 +20,7 @@ import numpy as np
 import pandas as pd
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from shapely.geometry import mapping, shape
 
 from bot.whatsapp_bot import router as whatsapp_router
@@ -444,16 +444,77 @@ def profiles():
 
 
 @app.get("/situation")
-def situation(profile_id: str | None = None, today: date | None = None, h: int = 0):
+def situation(profile_id: str | None = None, today: date | None = None, h: int = 0,
+              lang: Literal["fr", "en"] = "fr"):
     """The top sentence of the main screen for one demo profile, a demo `today` (2022) and the moment `h` chosen on
     the timeline (-14..0 = a past day, in force only; 0 = today with the 21-day outlook; 7/14/21 = forecast horizon),
     with its grey line (date, 80 % range, in force today, data dates), the uncertainty, and per site the level in force
     today, the level at the moment and the forecast per horizon, kept apart. Template in code, no model call
-    (src/assistant/situation.py, docs/interface_impl.md). Defaults: first demo profile, today 2022-04-29, h = 0."""
+    (src/assistant/situation.py, docs/interface_impl.md). Defaults: first demo profile, today 2022-04-29, h = 0.
+    lang=en (the home screen, docs/home.md): sentence, grey line and uncertainty in English, plus the status pill."""
     from src.assistant import situation as S
 
     try:
-        return S.situation(profile_id, today or DEMO_TODAY, h)
+        return S.situation(profile_id, today or DEMO_TODAY, h, lang=lang)
+    except LookupError as e:
+        raise HTTPException(404, str(e))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    except FileNotFoundError as e:
+        raise HTTPException(503, str(e))
+
+
+# ---------- /demo/clock and /demo/advance: the demo "today" and the Advance button (src/assistant/demo_clock.py) ----------
+
+class ClockRequest(BaseModel):
+    profile_id: str
+    today: date | None = None  # None = back to the profile's start day
+
+
+class AdvanceRequest(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+    profile_id: str
+    to: date | None = None
+    days: int | None = None
+    next_alert: bool = False
+    from_: date | None = Field(None, alias="from")  # the page's own day, trusted over the stored clock
+
+
+@app.get("/demo/clock")
+def demo_clock_get(profile_id: str):
+    """The demo "today" of one demo profile (FAKE clock over summer 2022; start 2022-05-05 for the farm, 2022-04-29
+    for the golf). Kept in memory, mirrored to data/demo_clock.json."""
+    from src.assistant import demo_clock as DC
+
+    try:
+        return DC.get_clock(profile_id)
+    except LookupError as e:
+        raise HTTPException(404, str(e))
+
+
+@app.post("/demo/clock")
+def demo_clock_set(req: ClockRequest):
+    """Set (or reset, without `today`) the demo day of one profile. Nothing is sent."""
+    from src.assistant import demo_clock as DC
+
+    try:
+        return DC.set_clock(req.profile_id, req.today)
+    except LookupError as e:
+        raise HTTPException(404, str(e))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.post("/demo/advance")
+def demo_advance(req: AdvanceRequest):
+    """Move the demo day (`to`, `days` or `next_alert`: exactly one) and deliver the alerts this creates: the /feed
+    items dated after the old day up to the new one, sent on WhatsApp to the profile's demo phone only (never twice),
+    or returned as "would send" when Twilio is not configured. Going back sends nothing."""
+    from src.assistant import demo_clock as DC
+
+    try:
+        return DC.advance(req.profile_id, to=req.to, days=req.days, next_alert=req.next_alert or None,
+                          from_=req.from_)
     except LookupError as e:
         raise HTTPException(404, str(e))
     except ValueError as e:
