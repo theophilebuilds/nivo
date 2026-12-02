@@ -146,11 +146,21 @@ async def webhook(request: Request):
         a = r.json()
         if a.get("clarification_question"):  # the advisor needs one detail before answering
             return twiml(a["clarification_question"][:MAX_LEN])
+        if not a.get("in_force_today"):  # out of scope, site or use not identified: the answer alone, no footer
+            return twiml((a.get("answer") or "Pas de réponse.")[:MAX_LEN])
+        # The footer (level in force, order, article, data date, forecast) is never cut: the model text is.
+        avail = MAX_LEN - len(format_answer({**a, "answer": ""}))
+        text = a.get("answer") or ""
+        if len(text) > avail:
+            cut = text[:max(avail - 1, 0)]
+            text = (cut.rsplit(". ", 1)[0] + ".") if ". " in cut else cut.rstrip() + "…"
         plan = a.get("plan") or []
-        if plan:  # the plan goes right after the answer, before the in-force / forecast footer
+        room = avail - len(text) - len("\n\nPlan :\n")
+        if plan and room > 80:  # the plan goes right after the answer, cut to what fits
             steps = "\n".join(f"{i}. {s.get('when')} : {s.get('action')}" for i, s in enumerate(plan, 1))
-            a = {**a, "answer": f"{a.get('answer') or ''}\n\nPlan :\n{steps[:450]}"}
-        return twiml(format_answer(a))
+            steps = steps if len(steps) <= room else steps[:room - 1].rsplit("\n", 1)[0]
+            text = f"{text}\n\nPlan :\n{steps}"
+        return twiml(format_answer({**a, "answer": text}))
     except requests.RequestException:
         return twiml("Le service Nivo ne répond pas pour le moment. Réessayez dans un instant.")
 

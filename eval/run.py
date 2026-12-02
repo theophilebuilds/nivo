@@ -5,6 +5,15 @@ on the day -> rule rows -> the model writes the answer. Expected answers come fr
 (eval/questions.jsonl, see docs/eval_questions.md), never from data/rules/rules_86.json.
 
 Run: python eval/run.py [--models nebius,baseline] [--limit N] [--include-drafts] [--workers N]
+     python eval/run.py --pipeline advisor [--limit N] [--token-cap 300000] [--live-understanding]
+  - --pipeline answer (default): the earlier pipeline described above, Nebius vs the Claude baseline.
+  - --pipeline advisor: the advisor (src/assistant/advisor.py) steps (b) facts + (c) reasoning on each question, with
+    the question's site and day (when step (a) asked a clarification, the parcel of the question is fed instead),
+    against two scripts without any model: "script" = keyword use (answer.detect_use) + the deterministic summary
+    (advisor.fallback_answer, verdict of the strictest row), and "script on the model's understanding" = the same
+    deterministic summary on the model's step-(a) understanding (isolates step c). Step (a) is read from the cached
+    understanding run (data/eval/understanding_raw.json, same questions, profiles and days) unless
+    --live-understanding. Stops before --token-cap Nebius tokens. Report: docs/eval_results_advisor.md.
   - Questions with status VALIDATED are run. While none is VALIDATED, DRAFT questions are run too (the header says
     so); --include-drafts adds them in any case. EXAMPLE questions are never run.
   - A model that is not configured (missing .env entry) or over its budget is reported as skipped, with the reason.
@@ -17,7 +26,7 @@ import re
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,7 +35,11 @@ sys.path.insert(0, str(ROOT))
 QUESTIONS = ROOT / "eval" / "questions.jsonl"
 RESULTS = ROOT / "eval" / "results"
 REPORT = ROOT / "docs" / "eval_results.md"
-MODEL_LABEL = {"nebius": "Nebius", "baseline": "Claude baseline"}
+MODEL_LABEL = {"nebius": "Nebius", "baseline": "Claude baseline", "advisor": "Advisor, Nebius (steps b + c)",
+               "script": "Script: keywords + deterministic summary",
+               "script_mu": "Script on the model's understanding (deterministic summary)"}
+REPORT_ADVISOR = ROOT / "docs" / "eval_results_advisor.md"
+UNDERSTANDING_CACHE = ROOT / "data" / "eval" / "understanding_raw.json"
 VERDICTS = ("oui", "non", "sous_conditions", "inconnu")
 
 
@@ -222,7 +235,7 @@ def results_table(models):
     lines = ["| model | accuracy | cited-article rate | cost per 1,000 questions | mean latency (model calls; all) "
              "| questions run | model calls |",
              "|---|---|---|---|---|---|---|"]
-    for name in ("nebius", "baseline"):
+    for name in ("nebius", "baseline", "advisor", "script", "script_mu"):
         if name not in models:
             continue
         m, skipped = models[name].get("metrics") or {}, models[name].get("skipped")
@@ -292,18 +305,200 @@ def write_report(out, path=REPORT):
     path.write_text("\n".join(lines) + "\n")
 
 
+# ---------- advisor pipeline (steps b + c) vs scripts ----------
+
+def _advisor_articles(res):
+    out = []
+    for c in res.get("citations") or []:
+        a = c.get("article_label") or c.get("article")
+        if a:
+            out.append(a if article_key(a) else f"Article {a}")
+    return out
+
+
+def _advisor_row(q, res, model_called, tokens, latency_ms, cost):
+    r = to_row(q, {**res, "model_articles": _advisor_articles(res), "model": res.get("model") if model_called else None,
+                   "water_use": (res.get("understanding") or {}).get("water_use"),
+                   "citation_check": (None if not model_called else
+                                      "ok" if (res.get("verification") or {}).get("citations_ok", True) else "failed"),
+                   "tokens": tokens, "cost_usd": cost, "latency_ms": latency_ms})
+    r["verification"] = res.get("verification")
+    r["plan_steps"] = len(res.get("plan") or [])
+    return r
+
+
+def run_advisor(qs, token_cap=300_000, live_understanding=False):
+    """{'advisor'|'script'|'script_mu': {rows, skipped}}: the 40 questions through advisor steps (b)+(c) and the two
+    scripts. The site and day are the question's; step (a) comes from the understanding cache unless asked."""
+    from src import llm
+    from src.assistant import advisor as AD
+    from src.assistant import answer as A
+    from src.assistant import context as C
+
+    cache = json.loads(UNDERSTANDING_CACHE.read_text())["replies"] if UNDERSTANDING_CACHE.exists() else {}
+    pin, pout = llm.prices("nebius")
+    out = {k: {"rows": [], "skipped": None} for k in ("advisor", "script", "script_mu")}
+    used = 0
+    for q in qs:
+        profile, site = C.get_parcel(q["profile_id"], q["parcel_id"])
+        day = date.fromisoformat(q["day"])
+        base_u = {"site_id": site["parcel_id"], "resource": C.SOURCE_TYPE.get(site.get("water_source")),
+                  "day": q["day"], "needs_clarification": False, "clarification_question": None}
+        if q["id"] in cache and not live_understanding:
+            u_model, tok_a, a_src = cache[q["id"]]["understanding"], cache[q["id"]]["tokens"], "cache"
+        else:
+            r = AD.understand(q["question"], profile, day)
+            u_model, tok_a, a_src = r["understanding"], r["tokens"], "live"
+            used += tok_a["total"]
+        u = {**u_model, **base_u}  # the question's parcel and day (also when step (a) asked a clarification)
+        # script: keywords for the use, profile defaults, same facts, deterministic summary
+        use, _ = A.detect_use(q["question"])
+        u_script = {**base_u, "water_use": use, "user_type": profile.get("user_type"), "other_source": None,
+                    "intent": "can_i"}
+        zero = {"prompt": 0, "completion": 0, "total": 0}
+        s = AD.script_answer(profile, u_script, day)
+        out["script"]["rows"].append(_advisor_row(q, s, False, zero, s["latency_ms"], 0.0))
+        s2 = AD.script_answer(profile, u, day)
+        out["script_mu"]["rows"].append(_advisor_row(q, {**s2, "understanding": u}, False, zero, s2["latency_ms"],
+                                                     0.0))
+        if used >= token_cap:
+            out["advisor"]["skipped"] = f"token cap {token_cap} reached before {q['id']}"
+            print(out["advisor"]["skipped"])
+            continue
+        t0 = time.perf_counter()
+        try:
+            res = AD.answer_from_understanding(q["question"], profile, u, day)
+        except AD.ModelBusy as e:  # provider overloaded: one more try after a pause, then the question is skipped
+            print(f"  {q['id']}: {e}; retrying in 60 s", flush=True)
+            time.sleep(60)
+            t0 = time.perf_counter()
+            try:
+                res = AD.answer_from_understanding(q["question"], profile, u, day)
+            except AD.ModelBusy as e2:
+                out["advisor"]["skipped"] = f"provider error on {q['id']}: {e2}"
+                continue
+        lat = (time.perf_counter() - t0) * 1000 + (tok_a.get("latency_ms") or 0)
+        tr = res.get("tokens_reasoning") or {}
+        used += tr.get("total", 0)
+        tokens = {"prompt": tok_a["prompt"] + tr.get("prompt", 0), "completion": tok_a["completion"] +
+                  tr.get("completion", 0), "total": tok_a["total"] + tr.get("total", 0)}
+        cost = (None if pin is None or pout is None else
+                (tokens["prompt"] * pin + tokens["completion"] * pout) / 1e6)
+        row = _advisor_row(q, {**res, "understanding": u}, True, tokens, round(lat), cost)
+        row["understanding_source"] = a_src
+        row["reasoning_called"] = bool(tr)
+        out["advisor"]["rows"].append(row)
+        print(f"  {q['id']}: advisor {row['predicted']['allowed']} / script {out['script']['rows'][-1]['predicted']['allowed']}"
+              f" (expected {q['expected']['allowed']}) {res.get('status')} tok={tr.get('total', 0)} used={used}",
+              flush=True)
+    return out, used
+
+
+def _same_questions(out):
+    """When the advisor stopped early (token cap, provider error), the scripts scored on the same questions."""
+    ids = {r["id"] for r in out["models"]["advisor"]["rows"]}
+    if len(ids) == len(out["models"]["script"]["rows"]):
+        return []
+    same = {n: {"metrics": score([r for r in d["rows"] if r["id"] in ids]), "skipped": None}
+            for n, d in out["models"].items()}
+    same["advisor"]["skipped"] = out["models"]["advisor"]["skipped"]
+    return [f"The advisor stopped after {len(ids)} questions ({out['models']['advisor']['skipped']}). The same "
+            f"{len(ids)} questions for all three:", "", results_table(same), ""]
+
+
+def write_advisor_report(out, path=REPORT_ADVISOR):
+    adv = out["models"]["advisor"]
+    rows = adv["rows"]
+    called = [r for r in rows if r.get("reasoning_called")]
+    v = [r.get("verification") or {} for r in called]
+    lines = ["# Eval results: advisor (steps b + c) vs scripts (Vienne 86, 2022 replay)", "",
+             f"Generated by `python eval/run.py --pipeline advisor` on {out['run_at']}. Do not edit by hand.", "",
+             f"**Caveat: {out['header']}.** Expected verdicts and articles are DRAFT (docs/eval_questions.md). "
+             "Each question is run with its own site and day; step (a) comes from "
+             + ("the cached understanding run (`data/eval/understanding_raw.json`; its tokens and latency are added "
+                "to the advisor's)" if not out.get("live_understanding") else "live calls") + ".", "",
+             results_table(out["models"]), "",
+             *_same_questions(out),
+             "- Script: keyword use (`answer.detect_use`), the site's resource and the profile's user type, the same "
+             "facts as the advisor (code), then `advisor.fallback_answer` and the verdict of the strictest row "
+             "(`advisor.deterministic_verdict`). No model.",
+             "- Script on the model's understanding: the same deterministic summary on the model's step-(a) "
+             "understanding: the gap between it and the advisor is what step (c) adds.",
+             "- accuracy, cited-article rate, cost and latency as in docs/eval_results.md. Cost is unknown while the "
+             "DeepSeek price in eval/prices.json is null (tokens are given instead).", "",
+             "## Advisor details", "",
+             f"- {len(rows)} questions; reasoning call on {len(called)} (the others had no order in force, or no rule "
+             "row for the use: deterministic answer, identical for the scripts).",
+             f"- retries: {sum((x.get('retries') or 0) for x in v)}; fallback to the deterministic summary: "
+             f"{sum(x.get('path') == 'fallback' for x in v)}; structure repaired by code: "
+             f"{sum(x.get('structure_ok') is False for x in v)}; conflicts left to the code note: "
+             f"{sum(x.get('conflicts_ok') is False for x in v)}; drawdown steps removed: "
+             f"{sum(x.get('plan_rule_ok') is False for x in v)}.",
+             f"- plan steps per answered question: "
+             f"{', '.join(str(r['plan_steps']) for r in called) or '—'}.",
+             f"- Nebius tokens of this run (step c, plus step a when live): {out.get('nebius_tokens_this_run', 0):,}.",
+             "", "### Retries and fallbacks (what the code rejected)", "",
+             "| id | path | first attempt rejected for | still wrong after the retry |", "|---|---|---|---|"]
+    for r in called:
+        x = r.get("verification") or {}
+        if x.get("retries") or x.get("path") == "fallback":
+            lines.append(f"| {r['id']} | {x.get('path')} | {'; '.join(x.get('first_attempt_problems') or []) or '—'} | "
+                         f"{'; '.join(x.get('problems') or []) or '—'} |".replace("\n", " "))
+    lines += [""]
+    for name in ("advisor", "script", "script_mu"):
+        d = out["models"][name]
+        mm = mismatches(d["rows"])
+        lines += [f"## Mismatches: {MODEL_LABEL[name]} ({len(mm)})", "",
+                  "| id | day / level | question | expected | got | status |", "|---|---|---|---|---|---|"]
+        for r in mm:
+            e = r["expected"]
+            got_art = ", ".join(r["predicted"]["cited_articles"]) or "none"
+            lines.append(f"| {r['id']} | {r['day']} / {r['level_in_force']} | {r['question'].replace('|', '/')} | "
+                         f"{e['allowed']} ({e.get('article') or '—'}) | {r['predicted']['allowed']} ({got_art}) | "
+                         f"{r['status']} |")
+        lines.append("")
+    path.write_text("\n".join(lines) + "\n")
+
+
+def main_advisor(args, qs, header):
+    out = {"run_at": datetime.now().isoformat(timespec="seconds"), "header": header, "n_questions": len(qs),
+           "pipeline": "advisor", "live_understanding": args.live_understanding, "models": {}}
+    res, used = run_advisor(qs, token_cap=args.token_cap, live_understanding=args.live_understanding)
+    out["nebius_tokens_this_run"] = used
+    for name, d in res.items():
+        out["models"][name] = {"skipped": d["skipped"], "metrics": score(d["rows"]), "rows": d["rows"],
+                               "tokens_total": sum(x["tokens"]["total"] for x in d["rows"])}
+    RESULTS.mkdir(parents=True, exist_ok=True)
+    path = RESULTS / f"advisor-{datetime.now():%Y%m%d-%H%M%S}.json"
+    path.write_text(json.dumps(out, ensure_ascii=False, indent=2, default=str))
+    write_advisor_report(out)
+    print(results_table(out["models"]))
+    print(f"results: {path.relative_to(ROOT)}; report: {REPORT_ADVISOR.relative_to(ROOT)}; nebius tokens {used}")
+    return out
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--models", default="nebius,baseline")
     ap.add_argument("--limit", type=int)
     ap.add_argument("--include-drafts", action="store_true")
     ap.add_argument("--workers", type=int, default=1, help="parallel questions per model (1 = sequential latency)")
+    ap.add_argument("--pipeline", choices=("answer", "advisor"), default="answer")
+    ap.add_argument("--token-cap", type=int, default=300_000, help="advisor pipeline: stop before this many tokens")
+    ap.add_argument("--report-only", help="advisor pipeline: rebuild the report from this eval/results/advisor-*.json")
+    ap.add_argument("--live-understanding", action="store_true",
+                    help="advisor pipeline: call step (a) instead of reading the cached understanding run")
     args = ap.parse_args(argv)
     qs, header = load_questions(include_drafts=args.include_drafts)
     if args.limit:
         qs = qs[:args.limit]
         header += f"; --limit {args.limit}"
     print(f"{len(qs)} questions — {header}")
+    if args.pipeline == "advisor":
+        if args.report_only:  # rebuild docs/eval_results_advisor.md from a results file, no model call
+            write_advisor_report(json.loads(Path(args.report_only).read_text()))
+            return None
+        return main_advisor(args, qs, header)
     from src import llm
     out = {"run_at": datetime.now().isoformat(timespec="seconds"), "header": header, "n_questions": len(qs),
            "models": {}}

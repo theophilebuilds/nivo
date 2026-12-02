@@ -394,6 +394,8 @@ def ask(req: AskRequest):
         try:
             return advisor.advise(req.question, profile_id=req.profile_id, day=req.day,
                                   conversation_id=req.conversation_id, model=req.model)
+        except advisor.ModelBusy as e:  # provider overloaded: no silent switch to another pipeline
+            raise HTTPException(503, f"Le modèle ne répond pas pour le moment ({e}). Réessayez dans un instant.")
         except advisor.ModelUnavailable as e:
             # No model configured (or over budget): the earlier rule pipeline still gives its deterministic answers
             # (no order in force, no rule); anything that needs a model is a 503. Flagged in `verification`.
