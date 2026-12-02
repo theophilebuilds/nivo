@@ -82,7 +82,7 @@ def test_no_zone_of_the_type_uses_all_candidates_and_says_so():
 
 def test_default_parcel_is_first_profile_first_parcel():
     prof, par = C.get_parcel()
-    assert (prof["profile_id"], par["parcel_id"]) == ("coop-vonne", "vonne-p1")
+    assert (prof["profile_id"], par["parcel_id"]) == ("ferme-vonne", "vonne-p1")
     with pytest.raises(LookupError):
         C.get_parcel("nope")
 

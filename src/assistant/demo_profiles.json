@@ -1,42 +1,71 @@
 {
   "fictitious": true,
-  "note": "Profils de démonstration FICTIFS (coopératives, exploitations et parcelles inventées). Les points sont calculés avec shapely representative_point() sur la moitié ouest / est du polygone VigiEau 2022 de la zone (data/vigieau/zones_2022/zones_86_2022-08-15.geojson). water_source : riviere -> zone d'eaux superficielles (SUP), nappe -> zone d'eaux souterraines (SOU).",
+  "note": "Profils de démonstration FICTIFS (entreprises, exploitation et sites inventés). Les points sont ceux déjà calculés avec shapely representative_point() dans le polygone VigiEau 2022 de la zone (data/vigieau/zones_2022/zones_86_2022-08-15.geojson). water_source : riviere -> zone d'eaux superficielles (SUP), nappe -> zone d'eaux souterraines (SOU). Chaque site prélève lui-même dans le milieu (pas sur le réseau d'eau potable). La clé 'parcels' désigne les sites (parcelles ou installations).",
   "profiles": [
     {
-      "profile_id": "coop-vonne",
-      "name": "Coopérative d'irrigation de la Vonne (fictive)",
-      "kind": "cooperative_irrigation",
+      "profile_id": "ferme-vonne",
+      "name": "EARL des Grands Champs (exploitation irrigante fictive)",
+      "kind": "exploitation_irrigante",
       "user_type": "exploitation_agricole",
       "parcels": [
-        {"parcel_id": "vonne-p1", "name": "Les Grands Champs", "crop": "maïs", "water_source": "nappe",
-         "lon": 0.04928, "lat": 46.44828, "expected_zone": "75_86_0012", "expected_zone_type": "SOU"},
-        {"parcel_id": "vonne-p2", "name": "Le Pré de la Vonne", "crop": "tournesol", "water_source": "riviere",
-         "lon": 0.18433, "lat": 46.44214, "expected_zone": "75_86_0012", "expected_zone_type": "SUP"}
+        {
+          "parcel_id": "vonne-p1",
+          "name": "Les Grands Champs",
+          "crop": "maïs",
+          "water_source": "nappe",
+          "lon": 0.04928,
+          "lat": 46.44828,
+          "expected_zone": "75_86_0012",
+          "expected_zone_type": "SOU"
+        },
+        {
+          "parcel_id": "vonne-p2",
+          "name": "Le Pré de la Vonne",
+          "crop": "tournesol",
+          "water_source": "riviere",
+          "lon": 0.18433,
+          "lat": 46.44214,
+          "expected_zone": "75_86_0012",
+          "expected_zone_type": "SUP"
+        }
       ]
     },
     {
-      "profile_id": "asa-clain-amont",
-      "name": "ASA des irrigants du Clain amont (fictive)",
-      "kind": "cooperative_irrigation",
-      "user_type": "exploitation_agricole",
+      "profile_id": "golf-clain",
+      "name": "Golf du Clain (golf fictif)",
+      "kind": "golf",
+      "user_type": "entreprise",
       "parcels": [
-        {"parcel_id": "clain-p1", "name": "La Pièce du Moulin", "crop": "maïs semence", "water_source": "riviere",
-         "lon": 0.329, "lat": 46.26707, "expected_zone": "75_86_0031", "expected_zone_type": "SUP"},
-        {"parcel_id": "clain-p2", "name": "Les Terres Rouges", "crop": "blé dur", "water_source": "nappe",
-         "lon": 0.49582, "lat": 46.17679, "expected_zone": "75_86_0031", "expected_zone_type": "SOU"}
+        {
+          "lon": 0.49582,
+          "lat": 46.17679,
+          "parcel_id": "golf-forage",
+          "name": "Forage d'arrosage du parcours (greens et fairways)",
+          "crop": null,
+          "activity": "arrosage du golf",
+          "water_source": "nappe",
+          "expected_zone": "75_86_0031",
+          "expected_zone_type": "SOU"
+        }
       ]
     },
     {
-      "profile_id": "coop-boivre",
-      "name": "CUMA maraîchère de la Boivre (fictive)",
-      "kind": "cooperative_irrigation",
-      "user_type": "exploitation_agricole",
+      "profile_id": "usine-boivre",
+      "name": "Laiterie de la Boivre (site industriel fictif)",
+      "kind": "industrie",
+      "user_type": "entreprise",
       "parcels": [
-        {"parcel_id": "boivre-p1", "name": "Le Jardin du Bourg", "crop": "maraîchage (goutte-à-goutte)",
-         "water_source": "riviere", "lon": 0.08695, "lat": 46.54704, "expected_zone": "75_86_0013",
-         "expected_zone_type": "SUP"},
-        {"parcel_id": "boivre-p2", "name": "La Noue", "crop": "prairie / élevage", "water_source": "nappe",
-         "lon": 0.19919, "lat": 46.55132, "expected_zone": "75_86_0013", "expected_zone_type": "SOU"}
+        {
+          "lon": 0.08695,
+          "lat": 46.54704,
+          "parcel_id": "usine-prise",
+          "name": "Prise d'eau en rivière (process et refroidissement)",
+          "crop": null,
+          "activity": "prélèvement industriel",
+          "water_source": "riviere",
+          "expected_zone": "75_86_0013",
+          "expected_zone_type": "SUP"
+        }
       ]
     }
   ]

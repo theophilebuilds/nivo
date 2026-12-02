@@ -79,7 +79,8 @@ USE_KEYWORDS = [
                                            "laver mon tracteur", "laver les engins", "lavage des engins",
                                            "nettoyer le materiel", "nettoyer mon materiel", "nettoyage du materiel"]),
     (WaterUse.arrosage_jardins_espaces_verts, ["jardin", "potager", "pelouse", "espaces verts", "massifs"]),
-    (WaterUse.golfs_terrains_sport, ["golf", "terrain de sport", "stade"]),
+    (WaterUse.golfs_terrains_sport, ["golf", "terrain de sport", "stade", "green", "fairway", "parcours"]),
+    (WaterUse.industrie, ["industri", "usine", "process", "refroidissement", "procede", "fabrication", "laiterie"]),
     (WaterUse.fontaines, ["fontaine"]),
     (WaterUse.nettoyage_voiries_facades, ["voirie", "facade", "terrasse"]),
     (WaterUse.irrigation_agricole, ["irrig", "arroser", "arrosage", "aspersion", "enrouleur", "pivot", "rampe"]),
@@ -414,7 +415,7 @@ def answer(question, profile_id=None, parcel_id=None, day=None, model="nebius", 
         if i["level"] == "aucune":
             continue
         for r, ps in select_rows(rows, z["code"], i["level"], day, use, C.governing_docs(i["order"]),
-                                 resource_type=z.get("type")):
+                                 user_type=profile.get("user_type") or USER_TYPE, resource_type=z.get("type")):
             if r.rule_id not in seen:
                 seen.add(r.rule_id)
                 selected.append((r, ps))
