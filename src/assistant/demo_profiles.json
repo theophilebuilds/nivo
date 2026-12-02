@@ -37,21 +37,6 @@
           "lat": 46.46301,
           "expected_zone": "75_86_0012",
           "expected_zone_type": "SUP"
-        },
-        {
-          "parcel_id": "vonne-p3",
-          "rpg_id": "4739344",
-          "name": "La Pièce du Chêne",
-          "crop": "maïs ensilage",
-          "crop_en": "silage maize",
-          "code_cultu": "MIE",
-          "surface_ha": 17.37,
-          "commune": "Coulombiers",
-          "water_source": "nappe",
-          "lon": 0.1656,
-          "lat": 46.48303,
-          "expected_zone": "75_86_0012",
-          "expected_zone_type": "SOU"
         }
       ],
       "name_en": "Trois Chênes Farm (fictitious)",
