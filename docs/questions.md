@@ -79,3 +79,6 @@ Each item: the question, the default I picked to keep going, and whether it need
     stops spending well before 20 USD at any plausible "Flash" price.
 30. **What the extraction reads.** 85 of 86 Vienne restriction orders are scans: the rules come from the 5 framework
     orders and the text pages of 2 restriction orders. Zone levels per day already come from VigiEau's CSV.
+31. **Accounts.** DECIDED (2026-12-02): no Supabase for the hackathon (CLAUDE.md: real accounts out of scope). Two
+    demos (golf, farmer; the dairy stays available) through a "se connecter en tant que…" screen over the fictitious
+    demo profiles; Supabase (accounts, sites, subscriptions, alert history) is a pitch slide for after the hackathon.
