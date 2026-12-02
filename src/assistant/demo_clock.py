@@ -71,7 +71,21 @@ def get_clock(profile_id):
     _load()
     today = _CLOCK.get(pid, start_of(pid))
     return {"profile_id": pid, "today": today.isoformat(), "start": start_of(pid).isoformat(), "storage": STORAGE,
-            "fictitious": True}
+            "fictitious": True, "profile": profile_card(prof)}
+
+
+KIND_EN = {"exploitation_irrigante": "Agricultural business", "golf": "Golf course", "industrie": "Industrial site"}
+
+
+def profile_card(prof):
+    """What the home screen's profile dialog shows (Account / Info): names, address, activity and the sites, as written
+    in src/assistant/demo_profiles.json (FICTITIOUS businesses; the farm's parcels are real RPG 2022 parcels)."""
+    return {"profile_id": prof["profile_id"], "kind": prof.get("kind"), "kind_en": KIND_EN.get(prof.get("kind")),
+            "name": prof["name"], "name_en": prof.get("name_en") or prof["name"],
+            "address": prof.get("address"), "activity": prof.get("activity"), "parcels_note": prof.get("parcels_note"),
+            "sites": [{k: p.get(k) for k in ("parcel_id", "name", "rpg_id", "crop", "crop_en", "code_cultu",
+                                             "surface_ha", "commune", "water_source", "activity", "lon", "lat")}
+                      for p in prof["parcels"]]}
 
 
 def set_clock(profile_id, today=None):
