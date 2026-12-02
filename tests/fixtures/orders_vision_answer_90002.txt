@@ -1,0 +1,19 @@
+<think>The page is a table of sub-basins.</think>
+Here is the JSON:
+```json
+{"page_kind": "table",
+ "headings": ["ARTICLE 2"],
+ "order": {"numero": "2022_DDT_SEB_002", "signed_on": "2022-05-19", "start": null, "end": null, "abrogates": ["2022_DDT_SEB_001"]},
+ "zone_levels": [
+  {"zone_name_in_text": "La Vonne", "indicator_in_text": "Cloué (Pont de Cloué)", "resource": "SUP", "context": "Pour les prélèvements rattachés à un indicateur rivière", "level_label_in_text": "Alerte renforcée de printemps", "level": "alerte_renforcee", "from_date": "2022-05-16", "excerpt": "La Vonne | Cloué (Pont de Cloué) | Alerte renforcée de printemps | Prélèvements interdits à compter du lundi 16 mai 2022 (sauf dérogations)"},
+  {"zone_name_in_text": "Le Clain amont", "indicator_in_text": "Voulon (Petit Allier)", "resource": "SUP", "context": "indicateur rivière", "level_label_in_text": "Alerte renforcée de printemps", "level": "alerte_renforcee", "from_date": "2022-05-16", "excerpt": "Le Clain amont | Voulon (Petit Allier) | Alerte renforcée de printemps | Prélèvements interdits à compter du lundi 16 mai 2022"},
+  {"zone_name_in_text": "La Dive du Sud (ou Dive de Couhé)", "indicator_in_text": null, "resource": "SUP", "context": "indicateur rivière", "level_label_in_text": "Crise", "level": "crise", "from_date": null, "excerpt": "La Dive du Sud (ou Dive de Couhé) | Crise"},
+  {"zone_name_in_text": "La Gartempe", "indicator_in_text": null, "resource": "SUP", "context": "x", "level_label_in_text": "Crise", "level": "crise", "from_date": null, "excerpt": "La Gartempe | Crise"}
+ ],
+ "rows": [
+  {"zones": ["La Vonne"], "all_zones": false, "zone_codes": ["75_86_0099"], "zone_text": "La Vonne", "resource_types": ["SUP"], "levels": ["alerte_renforcee"], "water_use": "irrigation_agricole", "use_text": "Prélèvements à usage agricole en RIVIERE", "user_types": ["exploitation_agricole"], "measure": "interdit", "measure_text": "Prélèvements interdits à compter du lundi 16 mai 2022 (sauf dérogations)", "volume_reduction_pct": null, "time_slots_allowed": [], "time_slots_forbidden": [], "days_rule": null, "period_text": null, "start_date": "2022-05-16", "end_date": null, "exceptions": "sauf dérogations", "article": "ARTICLE 2", "source_excerpt": "Prélèvements à usage agricole en RIVIERE | La Vonne | Cloué (Pont de Cloué) | Alerte renforcée de printemps | Prélèvements interdits à compter du lundi 16 mai 2022 (sauf dérogations)"},
+  {"zones": [], "all_zones": true, "zone_text": null, "resource_types": [], "levels": [], "water_use": "irrigation_agricole", "use_text": "prélèvements d'eau à usage agricole", "user_types": [], "measure": "restreint", "measure_text": "interdits entre 11h et 18h", "volume_reduction_pct": null, "time_slots_allowed": [], "time_slots_forbidden": [{"start": "11:00", "end": "18:00"}], "days_rule": null, "period_text": null, "start_date": "2022-05-16", "end_date": null, "exceptions": "sauf pour l'irrigation en goutte-à-goutte", "article": null, "source_excerpt": "les prélèvements d'eau à usage agricole sont interdits entre 11h et 18h pour l'ensemble des prélèvements rattachés à un indicateur rivière à compter du lundi 16 mai 2022, sauf pour l'irrigation en goutte-à-goutte."},
+  {"zones": ["La Vonne"], "all_zones": false, "zone_text": "La Vonne", "resource_types": ["SOU"], "levels": ["alerte"], "water_use": "irrigation_agricole", "use_text": "Prélèvements à usage agricole en nappe", "user_types": [], "measure": "restreint", "measure_text": "Respecter le VHR -50 %", "volume_reduction_pct": 50, "time_slots_allowed": [], "time_slots_forbidden": [{"start": "10:00", "end": "20:00"}], "days_rule": null, "period_text": null, "start_date": null, "end_date": null, "exceptions": null, "article": "ARTICLE 2", "source_excerpt": "La Vonne | Alerte de printemps | Respecter le VHR -50 % (réduction de 50 % du volume hebdomadaire)"}
+ ]}
+```
+That is all.

@@ -137,11 +137,20 @@ async def webhook(request: Request):
     if not question:
         return twiml("Envoyez une question, par exemple : « Puis-je irriguer la parcelle P1 mardi ? »")
     try:
-        # In a thread: a blocking call from this async route back into the same server would block its event loop
+        # In a thread: a blocking call from this async route back into the same server would block its event loop.
+        # conversation_id = the sender's WhatsApp address: the advisor keeps its pending follow-up question per sender.
         r = await run_in_threadpool(requests.post, f"{api_url()}/ask",
-                                    json={"question": question, "profile_id": profile_id}, timeout=60)
+                                    json={"question": question, "profile_id": profile_id,
+                                          "conversation_id": wa(params.get("From"))}, timeout=60)
         r.raise_for_status()
-        return twiml(format_answer(r.json()))
+        a = r.json()
+        if a.get("clarification_question"):  # the advisor needs one detail before answering
+            return twiml(a["clarification_question"][:MAX_LEN])
+        plan = a.get("plan") or []
+        if plan:  # the plan goes right after the answer, before the in-force / forecast footer
+            steps = "\n".join(f"{i}. {s.get('when')} : {s.get('action')}" for i, s in enumerate(plan, 1))
+            a = {**a, "answer": f"{a.get('answer') or ''}\n\nPlan :\n{steps[:450]}"}
+        return twiml(format_answer(a))
     except requests.RequestException:
         return twiml("Le service Nivo ne répond pas pour le moment. Réessayez dans un instant.")
 

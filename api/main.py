@@ -1,8 +1,9 @@
 """Nivo API. Every endpoint serves real data (flagged "sample": false where the response carries the flag):
 - /zones and /forecast: VigiEau orders in force and our precomputed forecast (`python -m src.forecast.model 86`);
 - /allocation: what each water use may do in force today and at the forecast date (src/assistant/allocation.py);
-- /ask: the answer pipeline (src/assistant/answer.py): code finds the zone, the order and the rule rows, the model
-  writes the answer and cites the article;
+- /ask: the advisor (src/assistant/advisor.py): the model understands the question (or asks one follow-up), code finds
+  the zone, the order, the forecast and the rule rows, the model reasons over them into a verdict and a plan, code
+  verifies every citation and number;
 - /feed: the update feed, computed by code (src/assistant/feed.py, docs/feed.md).
 All follow the answer format from CLAUDE.md:
 - "in_force_today" is kept apart from "forecast";
@@ -357,9 +358,10 @@ def allocation(today: date, h: int = 21):
 class AskRequest(BaseModel):
     question: str
     profile_id: str | None = None
-    parcel_id: str | None = None
+    parcel_id: str | None = None  # kept for older clients; the advisor understands the site from the question
     day: date | None = None
     model: Literal["nebius", "baseline"] = "nebius"
+    conversation_id: str | None = None
 
     @field_validator("question")
     @classmethod
@@ -371,18 +373,33 @@ class AskRequest(BaseModel):
 
 @app.post("/ask")
 def ask(req: AskRequest):
-    """Answers "can I do X on parcel Y on day Z?". Code resolves parcel -> zone -> level in force -> matching rows of the rules
-    table (data/rules/rules_86.json, or NIVO_RULES_FILE) + our forecast; the model only writes the answer from those
-    rows and cites the article (src/assistant/answer.py). Defaults: first demo profile and parcel, day 2022-04-29."""
-    from src.assistant import answer as assistant  # loaded on first use: keeps API start-up light
+    """One message to the advisor (src/assistant/advisor.py, docs/advisor.md). The model (a) understands the situation
+    from the free text, the profile and the conversation, or asks one clarifying question; code (b) gathers the facts
+    (zone, level in force, order, forecast 7/14/21 days, rule rows of each side); the model (c) reasons over them into
+    a verdict and a short plan; code verifies citations and numbers. Pass back `conversation_id` for the follow-up.
+    Response keeps question, answer, allowed, in_force_today, forecast, citations, model, latency_ms and adds
+    understanding, clarification_question, plan, verification, conversation_id. Defaults: first demo profile, day
+    2022-04-29."""
+    from src.assistant import advisor  # loaded on first use: keeps API start-up light
+    from src.assistant import answer as legacy
 
     try:
-        return assistant.answer(req.question, profile_id=req.profile_id, parcel_id=req.parcel_id, day=req.day,
-                                model=req.model)
+        try:
+            return advisor.advise(req.question, profile_id=req.profile_id, day=req.day,
+                                  conversation_id=req.conversation_id, model=req.model)
+        except advisor.ModelUnavailable as e:
+            # No model configured (or over budget): the earlier rule pipeline still gives its deterministic answers
+            # (no order in force, no rule); anything that needs a model is a 503. Flagged in `verification`.
+            try:
+                out = legacy.answer(req.question, profile_id=req.profile_id, parcel_id=req.parcel_id, day=req.day,
+                                    model=req.model)
+            except legacy.ModelUnavailable:
+                raise HTTPException(503, str(e))
+            out.update(conversation_id=req.conversation_id, understanding=None, clarification_question=None,
+                       plan=[], verification={"path": "keyword_pipeline_without_model", "reason": str(e)})
+            return out
     except LookupError as e:
         raise HTTPException(404, str(e))
-    except assistant.ModelUnavailable as e:
-        raise HTTPException(503, str(e))
     except ValueError as e:
         raise HTTPException(400, str(e))
 

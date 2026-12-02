@@ -1,0 +1,7 @@
+arrete_id,numero,date_debut,date_fin,zone_code,zone_nom,zone_type,niveau,pdf,arrete_cadre_id
+90001,CLAIN_AP_2022_DDT_SEB_001,2022-05-13,2022-05-20,75_86_0012,Bassin du Clain - sous bassin de la Vonne,SOU,vigilance,x,29791
+90001,CLAIN_AP_2022_DDT_SEB_001,2022-05-13,2022-05-20,75_86_0031,Bassin du Clain - sous bassin du Clain Amont,SUP,alerte_renforcee,x,29791
+90001,CLAIN_AP_2022_DDT_SEB_001,2022-05-13,2022-05-20,75_86_0014,Bassin du Clain - sous bassin de la Dive du Sud et de la Bouleure,SUP,alerte,x,29791
+90002,CLAIN_AP_2022_DDT_SEB_002,2022-05-20,2022-05-25,75_86_0012,Bassin du Clain - sous bassin de la Vonne,SOU,alerte,x,29791
+90002,CLAIN_AP_2022_DDT_SEB_002,2022-05-20,2022-05-25,75_86_0031,Bassin du Clain - sous bassin du Clain Amont,SUP,alerte_renforcee,x,29791
+90002,CLAIN_AP_2022_DDT_SEB_002,2022-05-20,2022-05-25,75_86_0014,Bassin du Clain - sous bassin de la Dive du Sud et de la Bouleure,SUP,alerte_renforcee,x,29791
