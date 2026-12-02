@@ -322,3 +322,15 @@ def test_api_ask_validation_and_errors(monkeypatch):
     assert e.value.status_code == 404
     out = main.ask(main.AskRequest(question="Puis-je irriguer ?"))  # defaults, level aucune: no model needed
     assert out["sample"] is False and out["status"] == "no_order_in_force"
+
+
+def test_selection_respects_resource_type():
+    """A river-only row (SUP) is never served to a groundwater parcel (SOU), and vice versa; an untyped row serves both."""
+    rs = [row(rule_id="river", resource_types=["SUP"]), row(rule_id="ground", resource_types=["SOU"]),
+          row(rule_id="both")]
+    sou = [r.rule_id for r, _ in A.select_rows(rs, "75_86_0012", "alerte", MAY20, "irrigation_agricole", GOV,
+                                              resource_type="SOU")]
+    sup = [r.rule_id for r, _ in A.select_rows(rs, "75_86_0012", "alerte", MAY20, "irrigation_agricole", GOV,
+                                              resource_type="SUP")]
+    assert "river" not in sou and "ground" in sou and "both" in sou
+    assert "ground" not in sup and "river" in sup and "both" in sup

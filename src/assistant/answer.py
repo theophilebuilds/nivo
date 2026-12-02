@@ -142,8 +142,9 @@ def zone_matches(row, zone_code, gov_docs):
     return bool(row.applies_to_all_zones and doc_id in gov_docs)
 
 
-def select_rows(rows, zone_code, level, day, use, gov_docs, user_type=USER_TYPE, limit=MAX_ROWS):
-    """Matching rows as [(row, period_status)], most specific first, at most `limit`. use=None -> every use."""
+def select_rows(rows, zone_code, level, day, use, gov_docs, user_type=USER_TYPE, limit=MAX_ROWS, resource_type=None):
+    """Matching rows as [(row, period_status)], most specific first, at most `limit`. use=None -> every use.
+    resource_type 'SUP' / 'SOU' (the parcel's zone type): a row restricted to the other resource is skipped."""
     uses = None if use is None else RELATED_USES.get(use, {use, "tous_prelevements"})
     out = []
     for r in rows:
@@ -154,6 +155,8 @@ def select_rows(rows, zone_code, level, day, use, gov_docs, user_type=USER_TYPE,
         if uses is not None and r.water_use.value not in uses:
             continue
         if r.user_types and user_type not in [u.value for u in r.user_types]:
+            continue
+        if resource_type and r.resource_types and resource_type not in r.resource_types:
             continue
         ps = period_status(r, day)
         if ps is None:
@@ -397,7 +400,8 @@ def answer(question, profile_id=None, parcel_id=None, day=None, model="nebius", 
     for z, i in per_zone:
         if i["level"] == "aucune":
             continue
-        for r, ps in select_rows(rows, z["code"], i["level"], day, use, C.governing_docs(i["order"])):
+        for r, ps in select_rows(rows, z["code"], i["level"], day, use, C.governing_docs(i["order"]),
+                                 resource_type=z.get("type")):
             if r.rule_id not in seen:
                 seen.add(r.rule_id)
                 selected.append((r, ps))
