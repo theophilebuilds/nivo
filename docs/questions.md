@@ -8,3 +8,7 @@ Each item: the question, the default I picked to keep going, and whether it need
 3. **Baseline base URL.** CLAUDE.md lists `BASELINE_API_KEY` and `BASELINE_MODEL` but no base URL. Default: added an optional
    `BASELINE_BASE_URL` to `.env.example`; empty = the OpenAI API (so the baseline uses the `openai` SDK too). Decide which baseline (e.g. a GPT model).
 4. **Python version.** Machine has Python 3.13 (no 3.11). Default: `.venv` on 3.13, which satisfies "3.11+".
+5. **Answer format.** CLAUDE.md gives rules (cite the article, give the data date, separate "in force today" from "forecast",
+   forecast with uncertainty) but no JSON schema. Default: every stub returns `in_force_today` {level, order{title, reference,
+   article, url}, data_date} apart from `forecast` {level, horizon_days, probability, uncertainty}, plus `sample: true`. Change it in `api/main.py`.
+6. **Installed size.** `pymupdf` now pulls `onnxruntime` (~17 MB wheel) on Python 3.13. Not an added dependency, just FYI.
