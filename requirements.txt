@@ -1,0 +1,12 @@
+fastapi
+uvicorn
+pandas
+requests
+scikit-learn
+lightgbm
+geopandas
+shapely
+pymupdf
+openai
+python-dotenv
+pytest
