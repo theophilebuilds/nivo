@@ -1,0 +1,320 @@
+{
+  "$defs": {
+    "Level": {
+      "enum": [
+        "vigilance",
+        "alerte",
+        "alerte_renforcee",
+        "crise"
+      ],
+      "title": "Level",
+      "type": "string"
+    },
+    "Measure": {
+      "enum": [
+        "interdit",
+        "restreint",
+        "autorise",
+        "sensibilisation"
+      ],
+      "title": "Measure",
+      "type": "string"
+    },
+    "RuleRow": {
+      "properties": {
+        "rule_id": {
+          "title": "Rule Id",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "zone_codes": {
+          "description": "VigiEau 2022 zone codes (75_86_XXXX) the row applies to; empty only if applies_to_all_zones",
+          "items": {
+            "type": "string"
+          },
+          "title": "Zone Codes",
+          "type": "array"
+        },
+        "applies_to_all_zones": {
+          "description": "true when the text applies to every zone of the order",
+          "title": "Applies To All Zones",
+          "type": "boolean"
+        },
+        "zone_text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "zone / reference point as written",
+          "title": "Zone Text"
+        },
+        "levels": {
+          "items": {
+            "$ref": "#/$defs/Level"
+          },
+          "minItems": 1,
+          "title": "Levels",
+          "type": "array"
+        },
+        "water_use": {
+          "$ref": "#/$defs/WaterUse"
+        },
+        "use_text": {
+          "description": "the use as written in the order",
+          "minLength": 1,
+          "title": "Use Text",
+          "type": "string"
+        },
+        "user_types": {
+          "description": "empty = every user",
+          "items": {
+            "$ref": "#/$defs/UserType"
+          },
+          "title": "User Types",
+          "type": "array"
+        },
+        "measure": {
+          "$ref": "#/$defs/Measure"
+        },
+        "measure_text": {
+          "description": "the measure as written (short)",
+          "minLength": 1,
+          "title": "Measure Text",
+          "type": "string"
+        },
+        "volume_reduction_pct": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Volume Reduction Pct"
+        },
+        "time_slots_allowed": {
+          "items": {
+            "$ref": "#/$defs/TimeSlot"
+          },
+          "title": "Time Slots Allowed",
+          "type": "array"
+        },
+        "time_slots_forbidden": {
+          "items": {
+            "$ref": "#/$defs/TimeSlot"
+          },
+          "title": "Time Slots Forbidden",
+          "type": "array"
+        },
+        "days_rule": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "e.g. '3 jours/7', as written",
+          "title": "Days Rule"
+        },
+        "period_text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "season the row applies to, as written",
+          "title": "Period Text"
+        },
+        "start_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Start Date"
+        },
+        "end_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "End Date"
+        },
+        "exceptions": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Exceptions"
+        }
+      },
+      "required": [
+        "rule_id",
+        "source",
+        "zone_codes",
+        "applies_to_all_zones",
+        "levels",
+        "water_use",
+        "use_text",
+        "measure",
+        "measure_text"
+      ],
+      "title": "RuleRow",
+      "type": "object"
+    },
+    "Source": {
+      "properties": {
+        "doc_type": {
+          "pattern": "^(arrete_cadre|arrete_restriction)$",
+          "title": "Doc Type",
+          "type": "string"
+        },
+        "doc_id": {
+          "description": "VigiEau id of the order, e.g. 29791",
+          "title": "Doc Id",
+          "type": "string"
+        },
+        "doc_numero": {
+          "description": "number of the order as VigiEau lists it",
+          "title": "Doc Numero",
+          "type": "string"
+        },
+        "pdf": {
+          "description": "path under data/, e.g. data/vigieau/pdf/86/cadre_29791.pdf",
+          "title": "Pdf",
+          "type": "string"
+        },
+        "page": {
+          "description": "1-based page of the PDF",
+          "minimum": 1,
+          "title": "Page",
+          "type": "integer"
+        },
+        "article": {
+          "description": "article / annex as written, e.g. 'Article 5', 'Annexe 2'",
+          "minLength": 1,
+          "title": "Article",
+          "type": "string"
+        },
+        "source_excerpt": {
+          "description": "verbatim text of the page backing the row",
+          "maxLength": 600,
+          "minLength": 10,
+          "title": "Source Excerpt",
+          "type": "string"
+        }
+      },
+      "required": [
+        "doc_type",
+        "doc_id",
+        "doc_numero",
+        "pdf",
+        "page",
+        "article",
+        "source_excerpt"
+      ],
+      "title": "Source",
+      "type": "object"
+    },
+    "TimeSlot": {
+      "properties": {
+        "start": {
+          "description": "HH:MM, local time",
+          "pattern": "^\\d{2}:\\d{2}$",
+          "title": "Start",
+          "type": "string"
+        },
+        "end": {
+          "description": "HH:MM, local time; may be before start (overnight)",
+          "pattern": "^\\d{2}:\\d{2}$",
+          "title": "End",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "title": "TimeSlot",
+      "type": "object"
+    },
+    "UserType": {
+      "enum": [
+        "exploitation_agricole",
+        "particulier",
+        "entreprise",
+        "collectivite"
+      ],
+      "title": "UserType",
+      "type": "string"
+    },
+    "WaterUse": {
+      "enum": [
+        "irrigation_agricole",
+        "micro_irrigation",
+        "abreuvement",
+        "prelevement_agricole_autre",
+        "arrosage_jardins_espaces_verts",
+        "golfs_terrains_sport",
+        "lavage_vehicules",
+        "remplissage_piscines",
+        "nettoyage_voiries_facades",
+        "fontaines",
+        "industrie",
+        "eau_potable",
+        "tous_prelevements",
+        "autre"
+      ],
+      "title": "WaterUse",
+      "type": "string"
+    }
+  },
+  "properties": {
+    "rows": {
+      "items": {
+        "$ref": "#/$defs/RuleRow"
+      },
+      "title": "Rows",
+      "type": "array"
+    }
+  },
+  "required": [
+    "rows"
+  ],
+  "title": "RulesTable",
+  "type": "object"
+}
