@@ -34,3 +34,12 @@ Each item: the question, the default I picked to keep going, and whether it need
 16. **`restrictions.csv` is current (2026), not 2022.** The 2022 use-by-level rules must come from the 2022 order PDFs.
 17. **Zone maps.** Only 2022-08-15 extracted. Zones barely change during a season, so one snapshot is the default; add days
     in `SNAPSHOT_DAYS` in `src/collecte/vigieau.py` if needed.
+
+## WhatsApp bot
+18. **Public URL for the webhook.** Twilio must reach `POST /whatsapp/webhook`. Default: a tunnel such as `ngrok http 8000`
+    (not installed, unlisted tool); set `TWILIO_WEBHOOK_URL` to the exact URL given to Twilio, or the signature check fails.
+19. **No Twilio SDK.** TwiML replies and the REST call to send alerts are plain HTTP (`requests`), so no new dependency.
+20. **Who gets answers.** Only `DEMO_WHATSAPP_TO`; any other number gets a "demo only" reply. Feed alerts already sent are
+    remembered in `data/whatsapp_sent.json` so they are not sent twice.
+21. **Alert trigger.** Feed alerts are sent on demand (`python -m bot.whatsapp_bot` or `POST /whatsapp/send-feed-alerts`), not
+    on a schedule. For the demo you can trigger it live when "today" moves.
