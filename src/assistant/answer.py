@@ -143,6 +143,16 @@ def zone_matches(row, zone_code, gov_docs):
     return bool(row.applies_to_all_zones and doc_id in gov_docs)
 
 
+# In the four DDT 86 framework orders, Annexe 4 lists measures for water taken from the public drinking-water network
+# (AEP), not from rivers or groundwater (Annexe 3); its title says so ("prélèvements dans le réseau d'alimentation en
+# eau potable"). The demo parcels all draw from the environment (riviere / nappe), so those rows never apply to them.
+NETWORK_SUPPLY_DOCS = {"29769", "29791", "30005", "29799", "29800"}
+
+
+def is_network_supply(row):
+    return row.source.doc_id in NETWORK_SUPPLY_DOCS and row.source.article.strip().lower().startswith("annexe 4")
+
+
 def select_rows(rows, zone_code, level, day, use, gov_docs, user_type=USER_TYPE, limit=MAX_ROWS, resource_type=None):
     """Matching rows as [(row, period_status)], most specific first, at most `limit`. use=None -> every use.
     resource_type 'SUP' / 'SOU' (the parcel's zone type): a row restricted to the other resource is skipped."""
@@ -158,6 +168,8 @@ def select_rows(rows, zone_code, level, day, use, gov_docs, user_type=USER_TYPE,
         if r.user_types and user_type not in [u.value for u in r.user_types]:
             continue
         if resource_type and r.resource_types and resource_type not in r.resource_types:
+            continue
+        if is_network_supply(r):  # public-network (AEP) measures: not for a parcel drawing from river or groundwater
             continue
         ps = period_status(r, day)
         if ps is None:

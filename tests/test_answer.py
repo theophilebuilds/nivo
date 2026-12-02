@@ -334,3 +334,15 @@ def test_selection_respects_resource_type():
                                               resource_type="SUP")]
     assert "river" not in sou and "ground" in sou and "both" in sou
     assert "ground" not in sup and "river" in sup and "both" in sup
+
+
+def test_public_network_annex_rows_never_served_to_farm_parcels():
+    """DDT 86 framework orders: Annexe 4 = water from the public drinking-water network, not river/groundwater."""
+    base = row(rule_id="a3")
+    a4 = base.model_copy(update={"rule_id": "a4", "source": base.source.model_copy(
+        update={"doc_type": "arrete_cadre", "doc_id": "29791", "article": "Annexe 4"})})
+    a3 = base.model_copy(update={"rule_id": "a3c", "source": base.source.model_copy(
+        update={"doc_type": "arrete_cadre", "doc_id": "29791", "article": "Annexe 3"})})
+    assert A.is_network_supply(a4) and not A.is_network_supply(a3)
+    got = [r.rule_id for r, _ in A.select_rows([a4, a3], "75_86_0012", "alerte", MAY20, "irrigation_agricole", GOV)]
+    assert "a4" not in got and "a3c" in got
