@@ -50,6 +50,7 @@ I want to make it work in Europe, not necessarly for the hackathon (we can fake 
 - the 2022 summer replayed from a chosen "today" date;
 - 2 or 3 demo farms or businesses with their parcels;
 - the forecast and its 2022 validation score;
+- The forecast is per framework-order reference station, not per historical alert zone, because the Vienne zones were redrawn in 2022 (`docs/questions.md` item 22). The API serves 2022 only: `/zones` and `/forecast` return 400 for any other year. Piezometer thresholds are mostly depths, so compare them with `-profondeur_nappe`.
 - the Q&A assistant;
 - the update feed;
 - the eval against the baseline.
@@ -90,6 +91,8 @@ Not decided yet. For the setup only: create the four pages (Map, Feed, Assistant
   - `cd web && npm install && npm run dev`
   - `python eval/run.py`
   - `pytest tests/`
+  - `python -m src.forecast.features 86` → data/features/stations_86.csv; then `python -m src.regles.seuils 86` → data/regles/seuils_86.csv; then `python -m src.forecast.model 86` (~95 s) → data/forecast/. Run in this order; the model needs the other two.
+  - `src.regles.seuils` decodes 4 of the 6 Vienne framework-order PDFs by matching glyph outlines against the macOS Arial fonts (`FONT_DIRS` in seuils.py). On a machine without those fonts, the thresholds come out wrong or contain U+FFFD.
 
 ## Tests
 - Core logic only (see Speed rules).
